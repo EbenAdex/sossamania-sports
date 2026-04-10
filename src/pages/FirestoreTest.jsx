@@ -9,7 +9,7 @@ function FirestoreTest() {
   const handleAddTestDoc = async () => {
     try {
       await addDoc(collection(db, "testMessages"), {
-        text: "Hello from Formidable Sports",
+        text: "Hello from SossaMania Sports",
         createdAt: new Date().toISOString(),
       });
 

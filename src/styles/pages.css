@@ -1,7 +1,7 @@
 .page-shell {
   min-height: 100vh;
   background: #071a3d;
-  padding: 2rem 0 4rem;
+  padding: 6rem 0 4rem;
   color: #dbe6f7;
 }
 
@@ -24,6 +24,10 @@
   color: #b8c7e6;
 }
 
+.hermes-card {
+  color: black !important;
+}
+
 .page-card {
   background: linear-gradient(180deg, #0d2557 0%, #091d46 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -43,6 +47,41 @@
   margin: 1rem 0 1.25rem;
 }
 
+.filter-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0 1.75rem;
+}
+
+.filter-row label {
+  display: grid;
+  gap: 0.45rem;
+  color: #dbe6f7;
+  font-weight: 600;
+}
+
+.filter-row select {
+  width: 100%;
+  min-height: 52px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+  padding: 0.95rem 1rem;
+  outline: none;
+}
+
+.filter-row select:focus {
+  box-shadow: 0 0 0 3px rgba(99, 146, 255, 0.15);
+}
+
+.filter-row label select {
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
 .filter-bar input,
 .filter-bar select,
 .contact-form input,
@@ -56,6 +95,18 @@
   color: #1c2a4a;
   padding: 0.9rem 1rem;
   outline: none;
+}
+
+.filter-row input,
+.filter-row select {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.filter-row select option {
+  background: #0d2557;
+  color: #ffffff;
 }
 
 .contact-form textarea {

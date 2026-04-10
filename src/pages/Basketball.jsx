@@ -10,7 +10,10 @@ function Basketball() {
         <div className="container">
           <div className="page-header-block">
             <h1>Basketball</h1>
-            <p className="page-intro">Track basketball fixtures, final-stage matches, competition schedules, and current match information.</p>
+            <p className="page-intro">
+              Track basketball fixtures, knockout-stage matches, competition schedules,
+              and current match information.
+            </p>
           </div>
 
           <div className="page-card">

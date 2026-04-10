@@ -4,7 +4,9 @@ import facultyDepartments from "../../data/facultyDepartments";
 function HeroStats() {
   const { fixtures, teams, sports, favourites, facultyDepartments } = useAppData();
 
-  const liveMatches = fixtures.filter((fixture) => fixture.status === "Live").length;
+  const liveMatches = fixtures
+  .filter((fixture) => ["Live", "Halftime", "Break"].includes(fixture?.status))
+  .slice(0, 2);
   const qualifiedTeams = facultyDepartments.length;
 
   return (

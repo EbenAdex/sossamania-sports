@@ -4,7 +4,7 @@ import NewsCard from "../components/sports/NewsCard";
 import { useAppData } from "../context/AppDataContext";
 
 function News() {
-  const { news } = useAppData();
+  const { news = [] } = useAppData();
 
   return (
     <>
@@ -18,9 +18,11 @@ function News() {
 
           <div className="page-card">
             <div className="news-grid">
-              {news.map((item) => (
-                <NewsCard key={item.id} item={item} />
-              ))}
+              {news.length ? (
+                news.map((item) => <NewsCard key={item.id} item={item} />)
+              ) : (
+                <p className="homepage-empty">No news available yet.</p>
+              )}
             </div>
           </div>
         </div>

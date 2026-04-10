@@ -101,7 +101,9 @@ function SearchResultModal({ result, onClose }: SearchResultModalProps) {
   const upcomingMatches = teamFixtures.filter(
     (fixture) => fixture.status === "Upcoming" && !fixture.postponed
   );
-  const liveMatches = teamFixtures.filter((fixture) => fixture.status === "Live");
+ const liveMatches = fixtures
+  .filter((fixture) => ["Live", "Halftime", "Break"].includes(fixture?.status))
+  .slice(0, 2);
 
   const estimatedPlayerMatches = teamFixtures.length;
 

@@ -5,17 +5,18 @@ function Footer() {
     <footer className="footer">
       <div className="container footer__wrapper">
         <div className="footer__brand">
-          <h3>Formidable Sports</h3>
+          <h3>SossaMania Sports</h3>
           <p>
-            The official faculty sports platform for fixtures, results, live
-            updates, teams, records, and competition information.
+            The official sports competition platform for fixtures, results, live
+            updates, teams, standings, rankings, medal tables, and competition
+            information.
           </p>
         </div>
 
         <div className="footer__links">
           <div>
             <h4>Platform</h4>
-            <Link to="/">Home</Link>
+            <Link to="/home">Home</Link>
             <Link to="/fixtures">Fixtures</Link>
             <Link to="/results">Results</Link>
             <Link to="/table">Table</Link>
@@ -30,7 +31,7 @@ function Footer() {
           </div>
 
           <div>
-            <h4>Faculty Socials</h4>
+            <h4>SossaMania Socials</h4>
             <a
               href="https://instagram.com/"
               target="_blank"
@@ -51,21 +52,18 @@ function Footer() {
               <span>TikTok</span>
             </a>
 
-            <a
-              href="mailto:faculty@gmail.com"
-              className="footer__social"
-            >
+            <a href="mailto:sossamania@gmail.com" className="footer__social">
               <span>✉️</span>
-              <span>faculty@gmail.com</span>
+              <span>sossamania@gmail.com</span>
             </a>
           </div>
         </div>
       </div>
 
       <div className="container footer__bottom">
-        <p>© 2026 Formidable Sports. All rights reserved.</p>
+        <p>©️ 2026 SossaMania Sports. All rights reserved.</p>
         <p className="footer__stamp">
-          Designed and developed by <span>EbenAdex</span>
+          Designed and developed by <Link to="/about-developer">EbenAdex</Link>
         </p>
       </div>
     </footer>

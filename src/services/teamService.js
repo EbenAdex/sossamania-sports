@@ -32,8 +32,11 @@ export function subscribeToTeams(callback) {
 }
 
 export async function addTeamToFirestore(teamData) {
+  const { id, ...cleanTeamData } = teamData || {};
+
   const docRef = await addDoc(teamsCollection, {
-    ...teamData,
+    ...cleanTeamData,
+    localId: id || Date.now(),
     createdAt: new Date().toISOString(),
   });
 
@@ -41,8 +44,9 @@ export async function addTeamToFirestore(teamData) {
 }
 
 export async function updateTeamInFirestore(teamId, updates) {
+  const { id, ...cleanUpdates } = updates || {};
   const teamRef = doc(db, "teams", String(teamId));
-  await updateDoc(teamRef, updates);
+  await updateDoc(teamRef, cleanUpdates);
 }
 
 export async function deleteTeamFromFirestore(teamId) {

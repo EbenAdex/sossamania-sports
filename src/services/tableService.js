@@ -32,7 +32,7 @@ export function subscribeToTables(callback) {
 }
 
 export async function addTableRowToFirestore(rowData) {
-  const { id, ...cleanRowData } = rowData;
+  const { id, ...cleanRowData } = rowData || {};
 
   const docRef = await addDoc(tablesCollection, {
     ...cleanRowData,

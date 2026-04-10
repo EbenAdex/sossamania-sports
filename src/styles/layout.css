@@ -14,7 +14,7 @@
 
 .page {
   min-height: 70vh;
-  padding-top: 7rem;
+  padding-top: 2rem;
 }
 
 .section__top {
@@ -28,10 +28,12 @@
 .section__top h2 {
   font-size: 2rem;
   color: var(--primary-color);
+  font-weight: 700;
 }
 
 .section__top p {
-  color: var(--muted-color);
+  color: var(--primary-color);
+  font-weight: 600;
 }
 
 .section__link {

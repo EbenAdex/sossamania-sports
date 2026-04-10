@@ -2,17 +2,17 @@ import { Navigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
 function ProtectedRoute({ children }) {
-  const { user, loading } = useAuth();
+  const { user, loading, adminOverride } = useAuth();
 
   if (loading) {
-    return <p>Loading...</p>;
+    return null;
   }
 
-  if (!user) {
-    return <Navigate to="/login" />;
+  if (user  || adminOverride) { 
+    return children;
   }
-
-  return children;
+return <Navigate to="/" replace />;
+  
 }
 
 export default ProtectedRoute;

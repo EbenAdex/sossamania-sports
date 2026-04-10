@@ -183,22 +183,57 @@ function ManageSportRules() {
 
       <div className="admin-section-card">
         <div className="admin-list">
-          {sortedRules.map((rule) => (
-            <div className="admin-list-card" key={rule.id}>
-              <h3>{rule.sport}</h3>
-              <p>
-                <strong>Mode:</strong> {rule.mode}
-              </p>
-              <p>
-                <strong>Enabled:</strong> {rule.enabled ? "Yes" : "No"}
-              </p>
-              <div className="admin-actions">
-                <button type="button" onClick={() => startEdit(rule)}>
-                  Edit Rules
-                </button>
+          {sortedRules.length ? (
+            sortedRules.map((rule) => (
+              <div className="admin-list-card" key={rule.id}>
+                <h3>{rule.sport}</h3>
+                <p>
+                  <strong>Mode:</strong> {rule.mode}
+                </p>
+                <p>
+                  <strong>Enabled:</strong> {rule.enabled ? "Yes" : "No"}
+                </p>
+
+                {rule.mode === "clock" && (
+                  <>
+                    <p>
+                      <strong>Periods:</strong> {rule.periods || 0}
+                    </p>
+                    <p>
+                      <strong>Minutes Per Period:</strong> {rule.minutesPerPeriod || 0}
+                    </p>
+                    <p>
+                      <strong>Halftime Minutes:</strong> {rule.halftimeMinutes || 0}
+                    </p>
+                  </>
+                )}
+
+                {rule.mode === "sets" && (
+                  <>
+                    <p>
+                      <strong>Sets To Win:</strong> {rule.setsToWin || 0}
+                    </p>
+                    <p>
+                      <strong>Set Targets:</strong>{" "}
+                      {Array.isArray(rule.setTargets) ? rule.setTargets.join(", ") : "N/A"}
+                    </p>
+                    <p>
+                      <strong>Interval Between Sets:</strong>{" "}
+                      {rule.intervalBetweenSetsMinutes || 0}
+                    </p>
+                  </>
+                )}
+
+                <div className="admin-actions">
+                  <button type="button" onClick={() => startEdit(rule)}>
+                    Edit Rules
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
+            ))
+          ) : (
+            <p>No sport rules available yet.</p>
+          )}
         </div>
       </div>
     </AdminLayout>

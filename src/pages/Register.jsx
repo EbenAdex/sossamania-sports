@@ -3,7 +3,6 @@ import { useNavigate, Link } from "react-router-dom";
 import Navbar from "../components/common/Navbar";
 import Footer from "../components/common/Footer";
 import { useAuth } from "../context/AuthContext";
-import { createUserProfile } from "../services/profileService";
 
 function Register() {
   const navigate = useNavigate();
@@ -14,6 +13,7 @@ function Register() {
     email: "",
     department: "",
     level: "",
+    accountType: "user",
     password: "",
   });
 
@@ -21,7 +21,7 @@ function Register() {
 
   const allowedLevels = ["100", "200", "300", "400", "500"];
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/;
+  const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/;
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -42,48 +42,52 @@ function Register() {
   };
 
   const validateForm = () => {
-    if (!allowedLevels.includes(formData.level)) {
-      return "Level must be one of these only: 100, 200, 300, 400, or 500.";
+    if (!formData.fullName.trim()) {
+      return "Full name is required.";
     }
 
     if (!emailRegex.test(formData.email)) {
       return "Please enter a valid email address.";
     }
 
+    if (!allowedLevels.includes(formData.level)) {
+      return "Level must be one of these only: 100, 200, 300, 400, or 500.";
+    }
+
     if (!passwordRegex.test(formData.password)) {
-      return "Password must contain letters, numbers, and at least one special character.";
+      return "Password must be at least 8 characters and include letters, numbers, and a special character.";
     }
 
     return "";
   };
 
- 
-const handleSubmit = async (event) => {
-  event.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
 
-  const validationError = validateForm();
-  if (validationError) {
-    setErrorMessage(validationError);
-    return;
-  }
+    const validationError = validateForm();
+    if (validationError) {
+      setErrorMessage(validationError);
+      return;
+    }
 
-  setErrorMessage("");
+    setErrorMessage("");
 
-  try {
-    await register({
-      email: formData.email,
-      password: formData.password,
-      fullName: formData.fullName,
-      department: formData.department,
-      level: formData.level,
-    });
+    try {
+      await register({
+        email: formData.email.trim(),
+        password: formData.password,
+        fullName: formData.fullName.trim(),
+        department: formData.department.trim(),
+        level: formData.level,
+        accountType: formData.accountType,
+      });
 
-    alert("Registration successful.");
-    navigate("/login");
-  } catch (error) {
-    setErrorMessage(error.message || "Registration failed.");
-  }
-};
+      alert("Registration successful. Please login.");
+      navigate("/login");
+    } catch (error) {
+      setErrorMessage(error.message || "Registration failed.");
+    }
+  };
 
   return (
     <>
@@ -92,7 +96,7 @@ const handleSubmit = async (event) => {
         <div className="container auth-page">
           <div className="auth-card">
             <h1>Register</h1>
-            <p>Create an account to follow sports activities and updates.</p>
+            <p>Create an account before accessing SossaMania.</p>
 
             {errorMessage && <p className="auth-error">{errorMessage}</p>}
 
@@ -133,6 +137,15 @@ const handleSubmit = async (event) => {
                 maxLength={3}
                 required
               />
+
+              <select
+                name="accountType"
+                value={formData.accountType}
+                onChange={handleChange}
+              >
+                <option value="user">Normal User</option>
+                <option value="player">Player</option>
+              </select>
 
               <input
                 type="password"

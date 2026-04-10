@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import AdminLayout from "../../components/admin/AdminLayout";
 import { useAppData } from "../../context/AppDataContext";
 import CompetitionTable from "../../components/sports/CompetitionTable";
+import facultyDepartments from "../../data/facultyDepartments";
 
 function ManageTable() {
   const {
@@ -16,14 +17,19 @@ function ManageTable() {
   const [teamName, setTeamName] = useState("");
   const [selectedSport, setSelectedSport] = useState("Football");
   const [selectedCategory, setSelectedCategory] = useState("Male");
+  const [selectedGroup, setSelectedGroup] = useState("Group A");
+  const sportNames = useMemo(() => {
+    return sports.length ? sports.map((sport) => sport.name) : ["Football"];
+  }, [sports]);
 
   const filteredTable = useMemo(() => {
     return table.filter(
       (row) =>
-        (row.sport || "").toLowerCase() === selectedSport.toLowerCase() &&
-        (row.category || "").toLowerCase() === selectedCategory.toLowerCase()
+        String(row.sport || "").toLowerCase() === selectedSport.toLowerCase() &&
+        String(row.category || "").toLowerCase() === selectedCategory.toLowerCase() &&
+        String(row.competitionGroup || "").toLowerCase() === selectedGroup.toLowerCase()
     );
-  }, [table, selectedSport, selectedCategory]);
+  }, [table, selectedSport, selectedCategory, selectedGroup]);
 
   const sortedFilteredTable = useMemo(() => {
     return [...filteredTable].sort((a, b) => {
@@ -34,14 +40,14 @@ function ManageTable() {
     });
   }, [filteredTable]);
 
- const handleAddTeam = async (event) => {
-  event.preventDefault();
+  const handleAddTeam = async (event) => {
+    event.preventDefault();
 
-  if (!teamName.trim()) return;
+    if (!teamName.trim()) return;
 
-  await addTableTeam(teamName.trim(), selectedSport, selectedCategory);
-  setTeamName("");
-};
+    await addTableTeam(teamName.trim(), selectedSport, selectedCategory, selectedGroup);
+    setTeamName("");
+  };
 
   return (
     <AdminLayout>
@@ -54,15 +60,21 @@ function ManageTable() {
             value={selectedSport}
             onChange={(e) => setSelectedSport(e.target.value)}
           >
-            {sports.length ? (
-              sports.map((sport) => (
-                <option key={sport.id} value={sport.name}>
-                  {sport.name}
-                </option>
-              ))
-            ) : (
-              <option value="Football">Football</option>
-            )}
+            {sportNames.map((sportName) => (
+              <option key={sportName} value={sportName}>
+                {sportName}
+              </option>
+            ))}
+          </select>
+
+          <select  
+             value={selectedGroup}
+             onChange={(e) => setSelectedGroup(e.target.value)}
+          
+          >
+            <option value="Group A">Group A</option>
+            <option value="Group B">Group B</option>
+            <option value="Group C">Group C</option>
           </select>
 
           <select
@@ -87,12 +99,14 @@ function ManageTable() {
         </h2>
 
         <form className="admin-form admin-inline-form" onSubmit={handleAddTeam}>
-          <input
-            type="text"
-            placeholder={`New team for ${selectedSport} ${selectedCategory}`}
-            value={teamName}
-            onChange={(e) => setTeamName(e.target.value)}
-          />
+          <select value={teamName} onChange={(e) => setTeamName(e.target.value)}>
+            <option value="">Select department</option>
+            {facultyDepartments.map((department) => (
+              <option key={department} value={department}>
+                {department}
+              </option>
+            ))}
+          </select>
 
           <button type="submit" className="btn btn--primary">
             Add Team to Table

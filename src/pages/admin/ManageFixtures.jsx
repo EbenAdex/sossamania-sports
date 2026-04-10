@@ -2,24 +2,66 @@ import { useMemo, useState } from "react";
 import AdminLayout from "../../components/admin/AdminLayout";
 import AdminFixtureForm from "../../components/admin/AdminFixtureForm";
 import { useAppData } from "../../context/AppDataContext";
+import ConfirmModal from "../../components/common/ConfirmModal";
 
 function ManageFixtures() {
   const {
     fixtures,
+    competitions,
+    teams,
     addFixture,
     deleteFixture,
     updateFixture,
+    updateFixtureWithCallback,
     recalculateAllPlayerStats,
     syncResultsFromEndedFixtures,
+    syncSingleResultFromFixture,
     recalculateTablesFromEndedFixtures,
   } = useAppData();
+
+  const [confirmState, setConfirmState] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    onConfirm: null,
+    danger: true,
+  });
+
+  const openConfirm = ({ title, message, onConfirm, danger = true }) => {
+  setConfirmState({
+    isOpen: true,
+    title,
+    message,
+    onConfirm,
+    danger,
+  });
+};
+
+const closeConfirm = () => {
+  setConfirmState({
+    isOpen: false,
+    title: "",
+    message: "",
+    onConfirm: null,
+    danger: true,
+  });
+};
 
   const [editingFixtureId, setEditingFixtureId] = useState(null);
   const [editForm, setEditForm] = useState({
     sport: "Football",
     category: "Male",
     stage: "Group Stage",
+    competitionId: "",
+    competitionName: "",
+    competitionType: "",
+    participantMode: "",
+    ownerDepartment: "",
     competitionGroup: "",
+    homeTeamId: "",
+    awayTeamId: "",
+    homeTeam: "",
+    awayTeam: "",
     date: "",
     kickoffTime: "",
     endTime: "",
@@ -28,8 +70,24 @@ function ManageFixtures() {
     postponed: false,
   });
 
+  const selectedCompetition = useMemo(() => {
+    return competitions.find(
+      (item) => String(item.id) === String(editForm.competitionId)
+    );
+  }, [competitions, editForm.competitionId]);
+
+  const availableTeams = useMemo(() => {
+    return teams.filter(
+      (team) =>
+        String(team.sport || "").toLowerCase() === String(editForm.sport || "").toLowerCase() &&
+        String(team.category || "").toLowerCase() === String(editForm.category || "").toLowerCase()
+    );
+  }, [teams, editForm.sport, editForm.category]);
+
   const sortedFixtures = useMemo(() => {
-    return [...fixtures].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    return [...fixtures].sort((a, b) =>
+      String(a.date || "").localeCompare(String(b.date || ""))
+    );
   }, [fixtures]);
 
   const handleAddFixture = async (fixture) => {
@@ -42,7 +100,16 @@ function ManageFixtures() {
       sport: fixture.sport || "Football",
       category: fixture.category || fixture.gender || "Male",
       stage: fixture.stage || "Group Stage",
+      competitionId: fixture.competitionId || "",
+      competitionName: fixture.competitionName || "",
+      competitionType: fixture.competitionType || "",
+      participantMode: fixture.participantMode || "",
+      ownerDepartment: fixture.ownerDepartment || "",
       competitionGroup: fixture.competitionGroup || "",
+      homeTeamId: fixture.homeTeamId || "",
+      awayTeamId: fixture.awayTeamId || "",
+      homeTeam: fixture.homeTeam || "",
+      awayTeam: fixture.awayTeam || "",
       date: fixture.date || "",
       kickoffTime: fixture.kickoffTime || "",
       endTime: fixture.endTime || "",
@@ -55,18 +122,145 @@ function ManageFixtures() {
   const handleEditChange = (event) => {
     const { name, value, type, checked } = event.target;
 
-    setEditForm((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value,
-    }));
+    setEditForm((prev) => {
+      const nextValue = type === "checkbox" ? checked : value;
+
+      if (name === "competitionId") {
+        const competition = competitions.find(
+          (item) => String(item.id) === String(value)
+        );
+
+        return {
+          ...prev,
+          competitionId: value,
+          competitionName: competition?.name || "",
+          competitionType: competition?.competitionType || "",
+          participantMode: competition?.participantMode || "",
+          ownerDepartment: competition?.ownerDepartment || "",
+        };
+      }
+
+      if (name === "sport") {
+        return {
+          ...prev,
+          sport: value,
+          homeTeamId: "",
+          awayTeamId: "",
+          homeTeam: "",
+          awayTeam: "",
+        };
+      }
+
+      if (name === "category") {
+        return {
+          ...prev,
+          category: value,
+          homeTeamId: "",
+          awayTeamId: "",
+          homeTeam: "",
+          awayTeam: "",
+        };
+      }
+
+      if (name === "homeTeamId") {
+        const selectedTeam = teams.find((team) => String(team.id) === String(value));
+
+        return {
+          ...prev,
+          homeTeamId: value,
+          homeTeam: selectedTeam?.department || selectedTeam?.name || "",
+        };
+      }
+
+      if (name === "awayTeamId") {
+        const selectedTeam = teams.find((team) => String(team.id) === String(value));
+
+        return {
+          ...prev,
+          awayTeamId: value,
+          awayTeam: selectedTeam?.department || selectedTeam?.name || "",
+        };
+      }
+
+      return {
+        ...prev,
+        [name]: nextValue,
+      };
+    });
   };
 
   const handleSaveEdit = async (event) => {
     event.preventDefault();
 
+    if (!editForm.competitionId) {
+      alert("Please select a competition.");
+      return;
+    }
+
+    if (!editForm.homeTeamId || !editForm.awayTeamId) {
+      alert("Please select both teams.");
+      return;
+    }
+
+    if (editForm.homeTeamId === editForm.awayTeamId) {
+      alert("Home and away teams cannot be the same.");
+      return;
+    }
+
+    
+    const homeTeamRecord = teams.find(
+  (team) => String(team.id) === String(editForm.homeTeamId)
+);
+
+const awayTeamRecord = teams.find(
+  (team) => String(team.id) === String(editForm.awayTeamId)
+);
+
+if (!homeTeamRecord || !awayTeamRecord) {
+  alert("Please select valid teams.");
+  return;
+}
+
+if (
+  String(homeTeamRecord.sport || "").toLowerCase() !== String(editForm.sport || "").toLowerCase() ||
+  String(awayTeamRecord.sport || "").toLowerCase() !== String(editForm.sport || "").toLowerCase()
+) {
+  alert("Selected teams do not match the chosen sport.");
+  return;
+}
+
+if (
+  String(homeTeamRecord.category || "").toLowerCase() !== String(editForm.category || "").toLowerCase() ||
+  String(awayTeamRecord.category || "").toLowerCase() !== String(editForm.category || "").toLowerCase()
+) {
+  alert("Selected teams do not match the chosen category.");
+  return;
+}
+
+if (
+  String(homeTeamRecord.department || homeTeamRecord.name || "").toLowerCase() ===
+  String(awayTeamRecord.department || awayTeamRecord.name || "").toLowerCase()
+) {
+  alert("A department cannot play against itself.");
+  return;
+}
+
+if (
+  String(editForm.sport).toLowerCase() === "football" &&
+  String(editForm.stage).toLowerCase() === "group stage" &&
+  !String(editForm.competitionGroup || "").trim()
+) {
+  alert("Group is required for football group-stage fixtures.");
+  return;
+}
+
     await updateFixture(editingFixtureId, {
       ...editForm,
       gender: editForm.category,
+      homeTeamId: editForm.homeTeamId,
+      awayTeamId: editForm.awayTeamId,
+      homeTeam: homeTeamRecord?.department || homeTeamRecord?.name || "",
+      awayTeam: awayTeamRecord?.department || awayTeamRecord?.name || "",
       postponed: editForm.status === "Postponed" ? true : editForm.postponed,
     });
 
@@ -92,16 +286,17 @@ function ManageFixtures() {
     });
   };
 
-  const handleFinishMatch = async (id) => {
-    await updateFixture(id, {
-      status: "Ended",
-      postponed: false,
-    });
+ const handleFinishMatch = async (id) => {
+  const updatedFixture = await updateFixtureWithCallback(id, (fixture) => ({
+    ...fixture,
+    status: "Ended",
+    postponed: false,
+  }));
 
-    await recalculateAllPlayerStats();
-    await syncResultsFromEndedFixtures();
-    await recalculateTablesFromEndedFixtures();
-  };
+  await recalculateAllPlayerStats();
+  await syncSingleResultFromFixture(updatedFixture);
+  await recalculateTablesFromEndedFixtures();
+};
 
   const handlePostponeMatch = async (id) => {
     await updateFixture(id, {
@@ -124,14 +319,31 @@ function ManageFixtures() {
 
           <form className="admin-form" onSubmit={handleSaveEdit}>
             <div className="admin-form__grid">
-              <input
-                type="text"
+              <select
+                name="competitionId"
+                value={editForm.competitionId}
+                onChange={handleEditChange}
+                required
+              >
+                <option value="">Select Competition</option>
+                {competitions.map((competition) => (
+                  <option key={competition.id} value={competition.id}>
+                    {competition.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
                 name="sport"
                 value={editForm.sport}
                 onChange={handleEditChange}
-                placeholder="Sport"
                 required
-              />
+              >
+                <option value="Football">Football</option>
+                <option value="Basketball">Basketball</option>
+                <option value="Volleyball">Volleyball</option>
+                <option value="Table Tennis">Table Tennis</option>
+              </select>
 
               <select
                 name="category"
@@ -142,14 +354,46 @@ function ManageFixtures() {
                 <option value="Female">Female</option>
               </select>
 
-              <input
-                type="text"
+              <select
                 name="stage"
                 value={editForm.stage}
                 onChange={handleEditChange}
-                placeholder="Stage"
                 required
-              />
+              >
+                <option value="Group Stage">Group Stage</option>
+                <option value="Quarter Final">Quarter Final</option>
+                <option value="Semi Final">Semi Final</option>
+                <option value="Third Place">Third Place</option>
+                <option value="Final">Final</option>
+              </select>
+
+              <select
+                name="homeTeamId"
+                value={editForm.homeTeamId}
+                onChange={handleEditChange}
+                required
+              >
+                <option value="">Select Home Team</option>
+                {availableTeams.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.displayName || `${team.department || team.name} ${team.sport} ${team.category}`}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                name="awayTeamId"
+                value={editForm.awayTeamId}
+                onChange={handleEditChange}
+                required
+              >
+                <option value="">Select Away Team</option>
+                {availableTeams.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.displayName || `${team.department || team.name} ${team.sport} ${team.category}`}
+                  </option>
+                ))}
+              </select>
 
               <input
                 type="text"
@@ -227,10 +471,22 @@ function ManageFixtures() {
                   {fixture.homeTeam} vs {fixture.awayTeam}
                 </h3>
                 <p>
+                  <strong>Competition:</strong> {fixture.competitionName || "N/A"}
+                </p>
+                <p>
+                  <strong>Competition Type:</strong> {fixture.competitionType || "N/A"}
+                </p>
+                <p>
                   <strong>Sport:</strong> {fixture.sport}
                 </p>
                 <p>
                   <strong>Category:</strong> {fixture.category || fixture.gender}
+                </p>
+                <p>
+                  <strong>Stage:</strong> {fixture.stage}
+                </p>
+                <p>
+                  <strong>Group:</strong> {fixture.competitionGroup || "N/A"}
                 </p>
                 <p>
                   <strong>Status:</strong> {fixture.status}
@@ -249,9 +505,21 @@ function ManageFixtures() {
                   <button type="button" onClick={() => handleStartEdit(fixture)}>
                     Edit
                   </button>
-                  <button type="button" onClick={() => handleDeleteFixture(fixture.id)}>
-                    Delete
-                  </button>
+                <button
+  type="button"
+  onClick={() =>
+    openConfirm({
+      title: "Delete Fixture",
+      message: `Delete fixture: ${fixture.homeTeam} vs ${fixture.awayTeam}?`,
+      onConfirm: async () => {
+        await handleDeleteFixture(fixture.id);
+      },
+      danger: true,
+    })
+  }
+>
+  Delete
+</button>
 
                   {fixture.status !== "Live" && fixture.status !== "Ended" && (
                     <button type="button" onClick={() => handleStartMatch(fixture.id)}>
@@ -260,16 +528,42 @@ function ManageFixtures() {
                   )}
 
                   {fixture.status !== "Ended" && (
-                    <button type="button" onClick={() => handleFinishMatch(fixture.id)}>
-                      End Match
-                    </button>
-                  )}
+                  <button
+  type="button"
+  onClick={() =>
+    openConfirm({
+      title: "End Match",
+      message: `End match: ${fixture.homeTeam} vs ${fixture.awayTeam}?`,
+      onConfirm: async () => {
+        await handleFinishMatch(fixture.id);
+      },
+      danger: false,
+    })
+  }
+>
+  End Match
+</button>
+                  )} 
 
                   {fixture.status !== "Postponed" && (
-                    <button type="button" onClick={() => handlePostponeMatch(fixture.id)}>
-                      Postpone
-                    </button>
+                <button
+  type="button"
+  onClick={() =>
+    openConfirm({
+      title: "Postpone Fixture",
+      message: `Postpone fixture: ${fixture.homeTeam} vs ${fixture.awayTeam}?`,
+      onConfirm: async () => {
+        await handlePostponeMatch(fixture.id);
+      },
+      danger: false,
+    })
+  }
+>
+  Postpone
+</button>
                   )}
+
+                 
                 </div>
               </div>
             ))
@@ -278,6 +572,20 @@ function ManageFixtures() {
           )}
         </div>
       </div>
+
+       <ConfirmModal
+  isOpen={confirmState.isOpen}
+  title={confirmState.title}
+  message={confirmState.message}
+  onCancel={closeConfirm}
+  onConfirm={async () => {
+    if (confirmState.onConfirm) {
+      await confirmState.onConfirm();
+    }
+    closeConfirm();
+  }}
+  danger={confirmState.danger}
+/>
     </AdminLayout>
   );
 }

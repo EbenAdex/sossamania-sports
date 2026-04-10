@@ -10,7 +10,10 @@ function Volleyball() {
         <div className="container">
           <div className="page-header-block">
             <h1>Volleyball</h1>
-            <p className="page-intro">Stay updated with volleyball match schedules, upcoming games, and match details across the competition.</p>
+            <p className="page-intro">
+              Stay updated with volleyball schedules, knockout fixtures, live scores,
+              and completed match details.
+            </p>
           </div>
 
           <div className="page-card">

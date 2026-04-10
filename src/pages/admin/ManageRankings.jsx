@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import AdminLayout from "../../components/admin/AdminLayout";
 import { useAppData } from "../../context/AppDataContext";
 import facultyDepartments from "../../data/facultyDepartments";
@@ -18,6 +18,25 @@ function ManageRankings() {
 
   const [editingId, setEditingId] = useState(null);
 
+  const rankingSports = useMemo(
+    () => ["Athletics", "Swimming", "Track Events"],
+    []
+  );
+
+  const sortedRankings = useMemo(() => {
+    return [...rankings].sort((a, b) => {
+      if (String(a.sport || "").localeCompare(String(b.sport || "")) !== 0) {
+        return String(a.sport || "").localeCompare(String(b.sport || ""));
+      }
+
+      if (String(a.category || "").localeCompare(String(b.category || "")) !== 0) {
+        return String(a.category || "").localeCompare(String(b.category || ""));
+      }
+
+      return Number(a.rank || 999) - Number(b.rank || 999);
+    });
+  }, [rankings]);
+
   const handleChange = (event) => {
     const { name, value } = event.target;
 
@@ -25,6 +44,19 @@ function ManageRankings() {
       ...prev,
       [name]: value,
     }));
+  };
+
+  const resetForm = () => {
+    setFormData({
+      sport: "Athletics",
+      category: "Male",
+      department: "",
+      eventName: "",
+      rank: "",
+      resultValue: "",
+      points: "",
+    });
+    setEditingId(null);
   };
 
   const handleSubmit = async (event) => {
@@ -42,20 +74,11 @@ function ManageRankings() {
 
     if (editingId) {
       await updateRanking(editingId, payload);
-      setEditingId(null);
     } else {
       await addRanking(payload);
     }
 
-    setFormData({
-      sport: "Athletics",
-      category: "Male",
-      department: "",
-      eventName: "",
-      rank: "",
-      resultValue: "",
-      points: "",
-    });
+    resetForm();
   };
 
   const handleEdit = (item) => {
@@ -79,9 +102,11 @@ function ManageRankings() {
         <form className="admin-form" onSubmit={handleSubmit}>
           <div className="admin-form__grid">
             <select name="sport" value={formData.sport} onChange={handleChange}>
-              <option value="Athletics">Athletics</option>
-              <option value="Swimming">Swimming</option>
-              <option value="Track Events">Track Events</option>
+              {rankingSports.map((sport) => (
+                <option key={sport} value={sport}>
+                  {sport}
+                </option>
+              ))}
             </select>
 
             <select name="category" value={formData.category} onChange={handleChange}>
@@ -140,9 +165,16 @@ function ManageRankings() {
             />
           </div>
 
-          <button type="submit" className="btn btn--primary">
-            {editingId ? "Update Ranking" : "Add Ranking"}
-          </button>
+          <div className="admin-actions">
+            <button type="submit" className="btn btn--primary">
+              {editingId ? "Update Ranking" : "Add Ranking"}
+            </button>
+            {editingId && (
+              <button type="button" onClick={resetForm}>
+                Cancel
+              </button>
+            )}
+          </div>
         </form>
       </div>
 
@@ -150,8 +182,8 @@ function ManageRankings() {
         <h2>Ranking Records</h2>
 
         <div className="admin-list">
-          {rankings.length ? (
-            rankings.map((item) => (
+          {sortedRankings.length ? (
+            sortedRankings.map((item) => (
               <div className="admin-list-card" key={item.id}>
                 <h3>
                   {item.department} — {item.eventName}

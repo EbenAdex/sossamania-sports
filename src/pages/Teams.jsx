@@ -13,25 +13,30 @@ function Teams() {
   const qualifiedTeams = useMemo(() => {
     return teams.filter((team) => {
       const validCategory = ["male", "female"].includes(
-        (team.category || "").toLowerCase()
+        String(team.category || "").toLowerCase()
       );
       if (!team.qualified || !validCategory) return false;
 
+      const displayName = String(
+        team.displayName ||
+          `${team.department || team.name || ""} ${team.sport || ""} ${team.category || ""}`
+      ).toLowerCase();
+
       const matchesSearch =
-        (team.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+        displayName.includes(searchTerm.toLowerCase()) ||
+        String(team.department || team.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+        String(team.sport || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
         (team.players || []).some((player) =>
-          (player.name || "").toLowerCase().includes(searchTerm.toLowerCase())
+          String(player.name || "").toLowerCase().includes(searchTerm.toLowerCase())
         );
 
       const matchesSport =
         filterSport === "all" ||
-        (team.sports || []).some(
-          (sport) => sport.toLowerCase() === filterSport.toLowerCase()
-        );
+        String(team.sport || "").toLowerCase() === filterSport.toLowerCase();
 
       const matchesCategory =
         categoryFilter === "all" ||
-        (team.category || "").toLowerCase() === categoryFilter.toLowerCase();
+        String(team.category || "").toLowerCase() === categoryFilter.toLowerCase();
 
       return matchesSearch && matchesSport && matchesCategory;
     });
@@ -58,10 +63,7 @@ function Teams() {
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
 
-              <select
-                value={filterSport}
-                onChange={(e) => setFilterSport(e.target.value)}
-              >
+              <select value={filterSport} onChange={(e) => setFilterSport(e.target.value)}>
                 <option value="all">All Sports</option>
                 {sports.map((sport) => (
                   <option key={sport.id} value={sport.name}>
@@ -83,21 +85,25 @@ function Teams() {
             <div className="team-grid-dark">
               {qualifiedTeams.length ? (
                 qualifiedTeams.map((team) => (
-                  <Link
-                    to={`/teams/${team.id}`}
-                    className="dark-link-card"
-                    key={team.id}
-                  >
-                    <h3>{team.name}</h3>
+                  <Link to={`/teams/${team.id}`} className="dark-link-card" key={team.id}>
+                    <h3>
+                      {team.displayName ||
+                        `${team.department || team.name} ${team.sport || ""} ${team.category || ""}`.trim()}
+                    </h3>
+                    <p>
+                      <strong>Department:</strong> {team.department || team.name}
+                    </p>
+                    <p>
+                      <strong>Sport:</strong> {team.sport || "Not assigned"}
+                    </p>
                     <p>
                       <strong>Category:</strong> {team.category}
                     </p>
                     <p>
-                      <strong>Sports:</strong>{" "}
-                      {team.sports?.length ? team.sports.join(", ") : "Not assigned"}
+                      <strong>Players:</strong> {team.players?.length || 0}
                     </p>
                     <p>
-                      <strong>Players:</strong> {team.players?.length || 0}
+                      <strong>Status:</strong> {team.qualified ? "Qualified" : "Not Qualified"}
                     </p>
                   </Link>
                 ))

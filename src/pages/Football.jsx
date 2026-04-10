@@ -10,7 +10,10 @@ function Football() {
         <div className="container">
           <div className="page-header-block">
             <h1>Football</h1>
-            <p className="page-intro">Follow football fixtures, live match activity, group stage games, finals, and team lineups for both male and female categories.</p>
+            <p className="page-intro">
+              Follow football fixtures, live match activity, group-stage matches,
+              knockout rounds, finals, and team lineups for both male and female categories.
+            </p>
           </div>
 
           <div className="page-card">

@@ -3,7 +3,7 @@
 
 // Check if admin user exists in localStorage
 console.log("=== ADMIN LOGIN DEBUG ===");
-const users = JSON.parse(localStorage.getItem('formidableSportsUsers') || '[]');
+const users = JSON.parse(localStorage.getItem('sossamaniaSportsUsers') || '[]');
 console.log("All users:", users);
 
 const adminUser = users.find(u => u.email.toLowerCase() === 'ebenadex3008@gmail.com');
@@ -16,7 +16,7 @@ if (adminUser) {
 } else {
   console.log("Admin user not found! Creating...");
   const defaultAdmin = {
-    fullName: "Formidable Admin",
+    fullName: "SossaMania Admin",
     email: "ebenadex3008@gmail.com",
     department: "Philosophy",
     level: "400",
@@ -24,7 +24,7 @@ if (adminUser) {
     role: "admin",
   };
   users.push(defaultAdmin);
-  localStorage.setItem('formidableSportsUsers', JSON.stringify(users));
+  localStorage.setItem('sossamaniaSportsUsers', JSON.stringify(users));
   console.log("Admin user created:", defaultAdmin);
 }
 

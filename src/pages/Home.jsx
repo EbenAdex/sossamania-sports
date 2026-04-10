@@ -4,68 +4,151 @@ import Navbar from "../components/common/Navbar";
 import Footer from "../components/common/Footer";
 import { useAppData } from "../context/AppDataContext";
 import facultyDepartments from "../data/facultyDepartments";
+import heroImage from "../assets/sossamania-herro.jpg";
+
+function asText(value, fallback = "") {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === "object") return fallback;
+  return String(value);
+}
+
+function asNumber(value, fallback = 0) {
+  const parsed = Number(value);
+  return Number.isNaN(parsed) ? fallback : parsed;
+}
+
+function asArray(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function formatLiveMatchTimer(timing) {
+  const currentTiming = timing || {};
+  const periodDurationMinutes = Number(currentTiming.periodDurationMinutes || 30);
+  const totalSeconds = periodDurationMinutes * 60;
+
+  let elapsed = Number(currentTiming.elapsedSeconds || 0);
+
+  if (currentTiming.isRunning && currentTiming.currentPeriodStartedAt) {
+    const startedAt = new Date(currentTiming.currentPeriodStartedAt).getTime();
+    const now = Date.now();
+    const liveElapsed = Math.max(Math.floor((now - startedAt) / 1000), 0);
+    elapsed += liveElapsed;
+  }
+
+  const remaining = Math.max(totalSeconds - elapsed, 0);
+  const minutes = Math.floor(remaining / 60);
+  const seconds = remaining % 60;
+
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
 
 function Home() {
   const navigate = useNavigate();
   const appData = useAppData() || {};
 
-  const fixtures = Array.isArray(appData.fixtures) ? appData.fixtures : [];
-  const results = Array.isArray(appData.results) ? appData.results : [];
-  const news = Array.isArray(appData.news) ? appData.news : [];
-  const sports = Array.isArray(appData.sports) ? appData.sports : [];
-  const teams = Array.isArray(appData.teams) ? appData.teams : [];
-  const favourites = Array.isArray(appData.favourites) ? appData.favourites : [];
+  const fixtures = asArray(appData.fixtures);
+  const results = asArray(appData.results);
+  const news = asArray(appData.news);
+  const sports = asArray(appData.sports);
+  const teams = asArray(appData.teams);
+  const favourites = asArray(appData.favourites);
   const getSortedTable =
-    typeof appData.getSortedTable === "function"
-      ? appData.getSortedTable
-      : () => [];
+    typeof appData.getSortedTable === "function" ? appData.getSortedTable : () => [];
 
   const [searchCategory, setSearchCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const liveMatches = fixtures.filter((fixture) => fixture?.status === "Live").slice(0, 2);
-  const upcomingFixtures = fixtures
-    .filter((fixture) => fixture?.status === "Upcoming" && !fixture?.postponed)
+  const liveMatches = fixtures
+    .filter((fixture) => ["Live", "Halftime", "Break"].includes(asText(fixture?.status)))
     .slice(0, 2);
-  const recentResults = results.slice(0, 3);
-  const topStandings = getSortedTable("Football", "Male").slice(0, 4);
-  const qualifiedTeams = facultyDepartments.length;
+
+  const upcomingFixtures = fixtures
+    .filter(
+      (fixture) =>
+        asText(fixture?.status) === "Upcoming" && !Boolean(fixture?.postponed)
+    )
+    .slice(0, 4);
+
+  const recentResults = results.slice(0, 4);
+  const topStandings = asArray(getSortedTable("Football", "Male")).slice(0, 5);
+
+ const qualifiedDepartments = useMemo(() => {
+  const qualifiedDepartmentNames = new Set(
+    teams
+      .filter((team) => Boolean(team?.qualified))
+      .map((team) => String(team.department || team.name || "").trim().toLowerCase())
+      .filter(Boolean)
+  );
+
+  return qualifiedDepartmentNames.size || facultyDepartments.length;
+}, [teams]);
+
+const totalTeams = teams.length;
 
   const searchableTeams = useMemo(() => {
     return teams.filter((team) => {
-      const category = String(team?.category || "").toLowerCase();
+      const category = asText(team?.category).toLowerCase();
       const validCategory = ["male", "female"].includes(category);
+
       if (!validCategory) return false;
 
-      const categoryMatch =
-        searchCategory === "all" || category === searchCategory.toLowerCase();
-
-      return categoryMatch;
+      return searchCategory === "all" || category === searchCategory.toLowerCase();
     });
   }, [teams, searchCategory]);
+
+  const searchablePlayers = useMemo(() => {
+    return searchableTeams.flatMap((team) =>
+      asArray(team.players).map((player) => ({
+        ...player,
+        teamId: team.id,
+        teamName: team.displayName || `${team.department || team.name} ${team.sport || ""} ${team.category || ""}`.trim(),
+        category: team.category,
+        sport: team.sport,
+      }))
+    );
+  }, [searchableTeams]);
+
+  const filteredTeams = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return [];
+
+    return searchableTeams.filter((team) => {
+      const displayName = asText(
+        team?.displayName,
+        `${asText(team?.department || team?.name)} ${asText(team?.sport)} ${asText(team?.category)}`
+      ).toLowerCase();
+
+      const departmentName = asText(team?.department || team?.name).toLowerCase();
+      const sportName = asText(team?.sport).toLowerCase();
+
+      return (
+        displayName.includes(query) ||
+        departmentName.includes(query) ||
+        sportName.includes(query)
+      );
+    });
+  }, [searchQuery, searchableTeams]);
+
+  const filteredPlayers = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return [];
+
+    return searchablePlayers.filter((player) =>
+      asText(player?.name).toLowerCase().includes(query)
+    );
+  }, [searchQuery, searchablePlayers]);
 
   const handleSearch = () => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return;
 
-    const matchedTeam = searchableTeams.find((team) =>
-      String(team?.name || "").toLowerCase().includes(query)
-    );
-
+    const matchedTeam = filteredTeams[0];
     if (matchedTeam) {
       navigate(`/teams/${matchedTeam.id}`);
       return;
     }
 
-    const matchedPlayer = searchableTeams
-      .flatMap((team) =>
-        (team.players || []).map((player) => ({
-          ...player,
-          teamId: team.id,
-        }))
-      )
-      .find((player) => String(player?.name || "").toLowerCase().includes(query));
-
+    const matchedPlayer = filteredPlayers[0];
     if (matchedPlayer) {
       navigate(`/players/${matchedPlayer.teamId}/${matchedPlayer.id}`);
       return;
@@ -86,14 +169,25 @@ function Home() {
       <Navbar />
 
       <main className="homepage">
-        <section className="homepage-hero">
+        <section
+          className="homepage-hero"
+          style={{
+            backgroundImage: `linear-gradient(
+              90deg,
+              rgba(4, 15, 38, 0.72) 0%,
+              rgba(4, 15, 38, 0.52) 38%,
+              rgba(4, 15, 38, 0.2) 65%,
+              rgba(4, 15, 38, 0.38) 100%
+            ), url(${heroImage})`,
+          }}
+        >
           <div className="container">
             <div className="homepage-hero__content">
-              <p className="homepage-hero__tag">Faculty Sports Platform</p>
-              <h1>Welcome to Formidable Sports</h1>
+              <p className="homepage-hero__tag">SossaMania Competition Platform</p>
+              <h1>Welcome to SossaMania</h1>
               <p>
-                Your source for fixtures, results, live updates, teams, records,
-                and competition information.
+                Track fixtures, results, rankings, standings, teams, and live match
+                events across faculty games and departmental competitions.
               </p>
 
               <div className="homepage-hero__actions">
@@ -110,17 +204,22 @@ function Home() {
                   <strong>{sports.length}</strong>
                   <span>Sports</span>
                 </div>
-                <div className="homepage-stat-card">
-                  <strong>{qualifiedTeams}</strong>
-                  <span>Qualified Teams</span>
-                </div>
+               <div className="homepage-stat-card">
+  <strong>{qualifiedDepartments}</strong>
+  <span>Qualified Teams</span>
+</div>
+
+<div className="homepage-stat-card">
+  <strong>{totalTeams}</strong>
+  <span>Total Squads</span>
+</div>
                 <div className="homepage-stat-card">
                   <strong>{liveMatches.length}</strong>
                   <span>Live Matches</span>
                 </div>
                 <div className="homepage-stat-card">
                   <strong>{favourites.length}</strong>
-                  <span>Watchlisted Matches</span>
+                  <span>Watchlist</span>
                 </div>
               </div>
             </div>
@@ -131,10 +230,7 @@ function Home() {
           <div className="container">
             <div className="homepage-panel">
               <h2>Search Teams and Players</h2>
-              <p>
-                Search male and female teams and players separately across all
-                available sports.
-              </p>
+              <p>Search across male and female teams and player rosters.</p>
 
               <div className="homepage-search-row">
                 <select
@@ -159,29 +255,82 @@ function Home() {
                 </button>
               </div>
 
+              {!!searchQuery.trim() && (
+                <div className="homepage-search-results">
+                  {filteredTeams.length > 0 && (
+                    <div className="homepage-search-results__block">
+                      <h3>Teams</h3>
+                      <div className="search-list">
+                        {filteredTeams.slice(0, 5).map((team) => (
+                          <Link
+                            key={team.id}
+                            to={`/teams/${team.id}`}
+                            className="search-list__item"
+                          >
+                            <strong>
+                              {team.displayName ||
+                                `${team.department || team.name} ${team.sport || ""} ${team.category || ""}`.trim()}
+                            </strong>
+                            <p>
+                              {team.department || team.name} • {team.sport || "No sport"} •{" "}
+                              {team.category || "No category"}
+                            </p>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {filteredPlayers.length > 0 && (
+                    <div className="homepage-search-results__block">
+                      <h3>Players</h3>
+                      <div className="search-list">
+                        {filteredPlayers.slice(0, 5).map((player) => (
+                          <Link
+                            key={`${player.teamId}-${player.id}`}
+                            to={`/players/${player.teamId}/${player.id}`}
+                            className="search-list__item"
+                          >
+                            <strong>{player.name}</strong>
+                            <p>
+                              {player.teamName} • {player.position || "No position"} •{" "}
+                              {player.category || "No category"}
+                            </p>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {filteredTeams.length === 0 && filteredPlayers.length === 0 && (
+                    <p className="homepage-empty">No matching team or player found.</p>
+                  )}
+                </div>
+              )}
+
               <div className="homepage-sports-grid">
                 {sports.length ? (
                   sports.map((sport) => (
                     <Link
-                      to={sport?.link || "#"}
+                      to={asText(sport?.link, "#")}
                       className="homepage-sport-card"
-                      key={sport?.id || sport?.name}
+                      key={asText(sport?.id, asText(sport?.name, "sport"))}
                     >
                       <div className="homepage-sport-card__image-wrap">
                         <img
                           src={
-                            String(sport?.name || "").toLowerCase() === "football"
+                            asText(sport?.name).toLowerCase() === "football"
                               ? "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=900&q=80"
-                              : String(sport?.name || "").toLowerCase() === "basketball"
+                              : asText(sport?.name).toLowerCase() === "basketball"
                               ? "https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=900&q=80"
-                              : String(sport?.name || "").toLowerCase() === "volleyball"
+                              : asText(sport?.name).toLowerCase() === "volleyball"
                               ? "https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=900&q=80"
                               : "https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=900&q=80"
                           }
-                          alt={sport?.name || "Sport"}
+                          alt={asText(sport?.name, "Sport")}
                         />
                       </div>
-                      <h3>{sport?.name || "Sport"}</h3>
+                      <h3>{asText(sport?.name, "Sport")}</h3>
                     </Link>
                   ))
                 ) : (
@@ -204,23 +353,26 @@ function Home() {
                 {liveMatches.length ? (
                   <div className="homepage-match-grid">
                     {liveMatches.map((match) => (
-                      <div className="homepage-match-card" key={match?.id}>
+                      <div className="homepage-match-card" key={asText(match?.id, "match")}>
                         <div className="homepage-match-card__top">
-                          <span>{match?.category || match?.gender || "Category"}</span>
+                          <span>{asText(match?.competitionName, "Competition")}</span>
                           <span className="homepage-badge">LIVE</span>
                         </div>
 
                         <h3>
-                          {match?.homeTeam || "Home"} <strong>{match?.score?.home ?? 0}</strong> -{" "}
-                          <strong>{match?.score?.away ?? 0}</strong> {match?.awayTeam || "Away"}
+                          {asText(match?.homeTeam, "Home")}{" "}
+                          <strong>{asNumber(match?.score?.home, 0)}</strong> -{" "}
+                          <strong>{asNumber(match?.score?.away, 0)}</strong>{" "}
+                          {asText(match?.awayTeam, "Away")}
                         </h3>
 
-                        <p>{match?.stage || "Stage"}</p>
                         <p>
-                          {match?.date || "Date"} • {match?.kickoffTime || "--"} -{" "}
-                          {match?.endTime || "--"}
+                          <strong>Phase:</strong> {asText(match?.timing?.phase, match?.status || "Live")}
                         </p>
-                        <p>{match?.venue || "Venue"}</p>
+
+                        <p>
+                          <strong>Timer:</strong> {formatLiveMatchTimer(match?.timing)}
+                        </p>
 
                         <Link to={`/match/${match?.id}`} className="homepage-link-btn">
                           Match Details
@@ -242,15 +394,21 @@ function Home() {
                 {upcomingFixtures.length ? (
                   <div className="homepage-fixture-grid">
                     {upcomingFixtures.map((fixture) => (
-                      <div className="homepage-fixture-card" key={fixture?.id}>
+                      <div className="homepage-fixture-card" key={asText(fixture?.id, "fixture")}>
                         <h3>
-                          {fixture?.homeTeam || "Home"} vs {fixture?.awayTeam || "Away"}
+                          {asText(fixture?.homeTeam, "Home")} vs{" "}
+                          {asText(fixture?.awayTeam, "Away")}
                         </h3>
-                        <p>{fixture?.date || "Date"}</p>
+                        <p>{asText(fixture?.competitionName, "Competition")}</p>
                         <p>
-                          {fixture?.kickoffTime || "--"} • {fixture?.venue || "Venue"}
+                          {asText(fixture?.sport, "Sport")} •{" "}
+                          {asText(fixture?.category || fixture?.gender, "Category")}
                         </p>
-                        <p>{fixture?.stage || "Stage"}</p>
+                        <p>{asText(fixture?.date, "Date")}</p>
+                        <p>
+                          {asText(fixture?.kickoffTime, "--")} • {asText(fixture?.venue, "Venue")}
+                        </p>
+                        <p>{asText(fixture?.stage, "Stage")}</p>
                       </div>
                     ))}
                   </div>
@@ -268,13 +426,16 @@ function Home() {
                 {news.length ? (
                   <div className="homepage-news-grid">
                     {news.slice(0, 2).map((item) => (
-                      <div className="homepage-news-card" key={item?.id}>
+                      <div className="homepage-news-card" key={asText(item?.id, "news")}>
                         <div className="homepage-news-card__image">
-                          <img src={item?.image} alt={item?.title || "News"} />
+                          <img
+                            src={asText(item?.image, "")}
+                            alt={asText(item?.title, "News")}
+                          />
                         </div>
                         <div className="homepage-news-card__content">
-                          <h3>{item?.title || "News Title"}</h3>
-                          <p>{item?.summary || "No summary available."}</p>
+                          <h3>{asText(item?.title, "News Title")}</h3>
+                          <p>{asText(item?.summary, "No summary available.")}</p>
                         </div>
                       </div>
                     ))}
@@ -295,13 +456,15 @@ function Home() {
                 {recentResults.length ? (
                   <div className="homepage-side-list">
                     {recentResults.map((result) => (
-                      <div className="homepage-side-card" key={result?.id}>
+                      <div className="homepage-side-card" key={asText(result?.id, "result")}>
                         <h4>
-                          {result?.homeTeam || "Home"} {result?.homeScore ?? 0} -{" "}
-                          {result?.awayScore ?? 0} {result?.awayTeam || "Away"}
+                          {asText(result?.homeTeam, "Home")} {asNumber(result?.homeScore, 0)} -{" "}
+                          {asNumber(result?.awayScore, 0)} {asText(result?.awayTeam, "Away")}
                         </h4>
+                        <p>{asText(result?.competitionName, "Competition")}</p>
                         <p>
-                          {result?.sport || "Sport"} • {result?.gender || result?.category || "Category"}
+                          {asText(result?.sport, "Sport")} •{" "}
+                          {asText(result?.category || result?.gender, "Category")}
                         </p>
                       </div>
                     ))}
@@ -329,10 +492,15 @@ function Home() {
                       </thead>
                       <tbody>
                         {topStandings.map((team) => (
-                          <tr key={team?.id}>
-                            <td>{team?.position}</td>
-                            <td>{team?.team}</td>
-                            <td>{team?.points}</td>
+                          <tr
+                            key={asText(
+                              team?.id,
+                              `${asText(team?.team, "team")}-${asNumber(team?.position, 0)}`
+                            )}
+                          >
+                            <td>{asNumber(team?.position, 0)}</td>
+                            <td>{asText(team?.team, "Unknown Team")}</td>
+                            <td>{asNumber(team?.points, 0)}</td>
                           </tr>
                         ))}
                       </tbody>

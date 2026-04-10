@@ -22,11 +22,13 @@ function Navbar() {
     setOpenDropdown((prev) => (prev === dropdownName ? "" : dropdownName));
   };
 
+  const homeLink = user ? "/home" : "/";
+
   return (
     <header className="navbar">
       <div className="container navbar__wrapper">
-        <Link to="/" className="navbar__logo" onClick={closeMenu}>
-          Formidable <span>Sports</span>
+        <Link to={homeLink} className="navbar__logo" onClick={closeMenu}>
+          Sossamania <span>Sports</span>
         </Link>
 
         <button
@@ -39,85 +41,84 @@ function Navbar() {
         </button>
 
         <nav className={`navbar__nav ${menuOpen ? "navbar__nav--open" : ""}`}>
-          <NavLink to="/" className="navbar__home-link" onClick={closeMenu}>
+          <NavLink to={homeLink} className="navbar__home-link" onClick={closeMenu}>
             Home
           </NavLink>
 
-          <div className="navbar__dropdown">
-            <button
-              type="button"
-              className="navbar__dropdown-toggle"
-              onClick={() => toggleDropdown("sports")}
-            >
-              Sports
-            </button>
-
-            <div
-              className={`navbar__dropdown-menu ${
-                openDropdown === "sports" ? "navbar__dropdown-menu--open" : ""
-              }`}
-            >
-              {sports.map((sport) => (
-                <NavLink
-                  key={sport.id}
-                  to={sport.link}
-                  className="navbar__dropdown-link"
-                  onClick={closeMenu}
+          {user && (
+            <>
+              <div className="navbar__dropdown">
+                <button
+                  type="button"
+                  className="navbar__dropdown-toggle"
+                  onClick={() => toggleDropdown("sports")}
                 >
-                  {sport.name}
-                </NavLink>
-              ))}
-            </div>
-          </div>
+                  Sports
+                </button>
 
-          <div className="navbar__dropdown">
-            <button
-              type="button"
-              className="navbar__dropdown-toggle"
-              onClick={() => toggleDropdown("activity")}
-            >
-              Activity
-            </button>
+                <div
+                  className={`navbar__dropdown-menu ${
+                    openDropdown === "sports" ? "navbar__dropdown-menu--open" : ""
+                  }`}
+                >
+                  {sports.map((sport) => (
+                    <NavLink
+                      key={sport.id}
+                      to={
+                        sport.link ||
+                        `/sports/${String(sport.name).toLowerCase().replace(/\s+/g, "-")}`
+                      }
+                      className="navbar__dropdown-link"
+                      onClick={closeMenu}
+                    >
+                      {sport.name}
+                    </NavLink>
+                  ))}
+                </div>
+              </div>
 
-            <div
-              className={`navbar__dropdown-menu ${
-                openDropdown === "activity" ? "navbar__dropdown-menu--open" : ""
-              }`}
-            >
-              <NavLink to="/news" className="navbar__dropdown-link" onClick={closeMenu}>
-                News
-              </NavLink>
+              <div className="navbar__dropdown">
+                <button
+                  type="button"
+                  className="navbar__dropdown-toggle"
+                  onClick={() => toggleDropdown("activity")}
+                >
+                  Activity
+                </button>
 
-              <NavLink to="/teams" className="navbar__dropdown-link" onClick={closeMenu}>
-                Teams
-              </NavLink>
-
-              <NavLink to="/fixtures" className="navbar__dropdown-link" onClick={closeMenu}>
-                Fixtures
-              </NavLink>
-
-              <NavLink to="/results" className="navbar__dropdown-link" onClick={closeMenu}>
-                Results
-              </NavLink>
-
-              <NavLink to="/table" className="navbar__dropdown-link" onClick={closeMenu}>
-                Table
-              </NavLink>
-              
-              <NavLink to="/rankings" className="navbar__dropdown-link" onClick={closeMenu}>
-                Rankings
-              </NavLink>
-
-
-              <NavLink
-                to="/leaderboards"
-                className="navbar__dropdown-link"
-                onClick={closeMenu}
-              >
-                Leaderboards
-              </NavLink>
-            </div>
-          </div>
+                <div
+                  className={`navbar__dropdown-menu ${
+                    openDropdown === "activity" ? "navbar__dropdown-menu--open" : ""
+                  }`}
+                >
+                  <NavLink to="/news" className="navbar__dropdown-link" onClick={closeMenu}>
+                    News
+                  </NavLink>
+                  <NavLink to="/teams" className="navbar__dropdown-link" onClick={closeMenu}>
+                    Teams
+                  </NavLink>
+                  <NavLink to="/fixtures" className="navbar__dropdown-link" onClick={closeMenu}>
+                    Fixtures
+                  </NavLink>
+                  <NavLink to="/results" className="navbar__dropdown-link" onClick={closeMenu}>
+                    Results
+                  </NavLink>
+                  <NavLink to="/table" className="navbar__dropdown-link" onClick={closeMenu}>
+                    Table
+                  </NavLink>
+                  <NavLink to="/medals" className="navbar__dropdown-link" onClick={closeMenu}>
+                    Medals
+                  </NavLink>
+                  <NavLink to="/rankings" className="navbar__dropdown-link" onClick={closeMenu}>
+                    Rankings
+                  </NavLink>
+                  <NavLink to="/leaderboards" className="navbar__dropdown-link" onClick={closeMenu}>
+                    Leaderboards
+                  </NavLink>
+                </div>
+              </div>
+            </>
+          )}
 
           <div className="navbar__dropdown">
             <button
@@ -134,51 +135,37 @@ function Navbar() {
               }`}
             >
               {!hasRegistered && !user && (
-                <NavLink
-                  to="/register"
-                  className="navbar__dropdown-link"
-                  onClick={closeMenu}
-                >
+                <NavLink to="/register" className="navbar__dropdown-link" onClick={closeMenu}>
                   Register
                 </NavLink>
               )}
 
               {!user && (
                 <>
-                  <NavLink
-                    to="/login"
-                    className="navbar__dropdown-link"
-                    onClick={closeMenu}
-                  >
+                  <NavLink to="/login" className="navbar__dropdown-link" onClick={closeMenu}>
                     Login
                   </NavLink>
-
                   <NavLink
-                    to="/admin/login"
+                    to="/forgot-password"
                     className="navbar__dropdown-link"
                     onClick={closeMenu}
                   >
+                    Forgot Password
+                  </NavLink>
+                  <NavLink to="/admin/login" className="navbar__dropdown-link" onClick={closeMenu}>
                     Admin Login
                   </NavLink>
                 </>
               )}
 
               {user && (
-                <NavLink
-                  to="/profile"
-                  className="navbar__dropdown-link"
-                  onClick={closeMenu}
-                >
+                <NavLink to="/profile" className="navbar__dropdown-link" onClick={closeMenu}>
                   My Profile
                 </NavLink>
               )}
 
               {user && isAdmin && (
-                <NavLink
-                  to="/admin"
-                  className="navbar__dropdown-link"
-                  onClick={closeMenu}
-                >
+                <NavLink to="/admin" className="navbar__dropdown-link" onClick={closeMenu}>
                   Admin Dashboard
                 </NavLink>
               )}
@@ -193,45 +180,25 @@ function Navbar() {
                 </NavLink>
               )}
 
-              <NavLink
-                to="/favourites"
-                className="navbar__dropdown-link"
-                onClick={closeMenu}
-              >
-                Favourite
-              </NavLink>
-
-              <NavLink
-                to="/gallery"
-                className="navbar__dropdown-link"
-                onClick={closeMenu}
-              >
-                Gallery
-              </NavLink>
-
-              <NavLink
-                to="/calendar"
-                className="navbar__dropdown-link"
-                onClick={closeMenu}
-              >
-                Calendar
-              </NavLink>
-
-              <NavLink
-                to="/faq"
-                className="navbar__dropdown-link"
-                onClick={closeMenu}
-              >
-                FAQ
-              </NavLink>
-
-              <NavLink
-                to="/contact"
-                className="navbar__dropdown-link"
-                onClick={closeMenu}
-              >
-                Contact
-              </NavLink>
+              {user && (
+                <>
+                  <NavLink to="/favourites" className="navbar__dropdown-link" onClick={closeMenu}>
+                    Favourite
+                  </NavLink>
+                  <NavLink to="/gallery" className="navbar__dropdown-link" onClick={closeMenu}>
+                    Gallery
+                  </NavLink>
+                  <NavLink to="/calendar" className="navbar__dropdown-link" onClick={closeMenu}>
+                    Calendar
+                  </NavLink>
+                  <NavLink to="/faq" className="navbar__dropdown-link" onClick={closeMenu}>
+                    FAQ
+                  </NavLink>
+                  <NavLink to="/contact" className="navbar__dropdown-link" onClick={closeMenu}>
+                    Contact
+                  </NavLink>
+                </>
+              )}
             </div>
           </div>
         </nav>

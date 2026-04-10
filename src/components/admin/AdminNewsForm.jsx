@@ -4,8 +4,10 @@ function AdminNewsForm({ onAddNews }) {
   const [formData, setFormData] = useState({
     category: "",
     title: "",
-    excerpt: "",
+    summary: "",
+    content: "",
     image: "",
+    date: "",
   });
 
   const handleChange = (event) => {
@@ -21,10 +23,14 @@ function AdminNewsForm({ onAddNews }) {
     event.preventDefault();
 
     const newNews = {
-      ...formData,
       id: Date.now(),
+      category: formData.category.trim(),
+      title: formData.title.trim(),
+      summary: formData.summary.trim(),
+      content: formData.content.trim() || formData.summary.trim(),
+      date: formData.date.trim(),
       image:
-        formData.image ||
+        formData.image.trim() ||
         "https://images.unsplash.com/photo-1547347298-4074fc3086f0?auto=format&fit=crop&w=800&q=80",
     };
 
@@ -33,8 +39,10 @@ function AdminNewsForm({ onAddNews }) {
     setFormData({
       category: "",
       title: "",
-      excerpt: "",
+      summary: "",
+      content: "",
       image: "",
+      date: "",
     });
   };
 
@@ -49,6 +57,7 @@ function AdminNewsForm({ onAddNews }) {
           onChange={handleChange}
           required
         />
+
         <input
           type="text"
           name="title"
@@ -57,6 +66,15 @@ function AdminNewsForm({ onAddNews }) {
           onChange={handleChange}
           required
         />
+
+        <input
+          type="text"
+          name="date"
+          placeholder="Date (e.g. April 8, 2026)"
+          value={formData.date}
+          onChange={handleChange}
+        />
+
         <input
           type="text"
           name="image"
@@ -64,13 +82,22 @@ function AdminNewsForm({ onAddNews }) {
           value={formData.image}
           onChange={handleChange}
         />
+
         <textarea
-          name="excerpt"
-          placeholder="News excerpt"
-          value={formData.excerpt}
+          name="summary"
+          placeholder="Short summary for the news card"
+          value={formData.summary}
           onChange={handleChange}
-          rows="4"
+          rows="3"
           required
+        />
+
+        <textarea
+          name="content"
+          placeholder="Full news content for the details page"
+          value={formData.content}
+          onChange={handleChange}
+          rows="6"
         />
       </div>
 

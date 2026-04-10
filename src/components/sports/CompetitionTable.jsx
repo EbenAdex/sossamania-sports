@@ -33,9 +33,7 @@ function CompetitionTable({
                     <input
                       type="number"
                       value={team.position}
-                      onChange={(e) =>
-                        onFieldChange?.(team.id, "position", e.target.value)
-                      }
+                      onChange={(e) => onFieldChange?.(team.id, "position", e.target.value)}
                     />
                   ) : (
                     team.position
@@ -49,9 +47,7 @@ function CompetitionTable({
                     <input
                       type="number"
                       value={team.played}
-                      onChange={(e) =>
-                        onFieldChange?.(team.id, "played", e.target.value)
-                      }
+                      onChange={(e) => onFieldChange?.(team.id, "played", e.target.value)}
                     />
                   ) : (
                     team.played
@@ -63,9 +59,7 @@ function CompetitionTable({
                     <input
                       type="number"
                       value={team.won}
-                      onChange={(e) =>
-                        onFieldChange?.(team.id, "won", e.target.value)
-                      }
+                      onChange={(e) => onFieldChange?.(team.id, "won", e.target.value)}
                     />
                   ) : (
                     team.won
@@ -77,9 +71,7 @@ function CompetitionTable({
                     <input
                       type="number"
                       value={team.drawn}
-                      onChange={(e) =>
-                        onFieldChange?.(team.id, "drawn", e.target.value)
-                      }
+                      onChange={(e) => onFieldChange?.(team.id, "drawn", e.target.value)}
                     />
                   ) : (
                     team.drawn
@@ -91,9 +83,7 @@ function CompetitionTable({
                     <input
                       type="number"
                       value={team.lost}
-                      onChange={(e) =>
-                        onFieldChange?.(team.id, "lost", e.target.value)
-                      }
+                      onChange={(e) => onFieldChange?.(team.id, "lost", e.target.value)}
                     />
                   ) : (
                     team.lost
@@ -105,9 +95,7 @@ function CompetitionTable({
                     <input
                       type="number"
                       value={team.goalsFor}
-                      onChange={(e) =>
-                        onFieldChange?.(team.id, "goalsFor", e.target.value)
-                      }
+                      onChange={(e) => onFieldChange?.(team.id, "goalsFor", e.target.value)}
                     />
                   ) : (
                     team.goalsFor
@@ -119,9 +107,7 @@ function CompetitionTable({
                     <input
                       type="number"
                       value={team.goalsAgainst}
-                      onChange={(e) =>
-                        onFieldChange?.(team.id, "goalsAgainst", e.target.value)
-                      }
+                      onChange={(e) => onFieldChange?.(team.id, "goalsAgainst", e.target.value)}
                     />
                   ) : (
                     team.goalsAgainst
@@ -147,9 +133,7 @@ function CompetitionTable({
                     <input
                       type="number"
                       value={team.points}
-                      onChange={(e) =>
-                        onFieldChange?.(team.id, "points", e.target.value)
-                      }
+                      onChange={(e) => onFieldChange?.(team.id, "points", e.target.value)}
                     />
                   ) : (
                     team.points

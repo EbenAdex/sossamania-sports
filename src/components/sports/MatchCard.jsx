@@ -12,6 +12,9 @@ function MatchCard({ match, type = "fixture" }) {
         <div className="match-card__meta">
           <span className="match-card__tag">{match.sport}</span>
           <span className="match-card__tag">{match.gender || match.category}</span>
+          {match.competitionName && (
+            <span className="match-card__tag">{match.competitionName}</span>
+          )}
         </div>
 
         {type === "fixture" && (
@@ -29,7 +32,11 @@ function MatchCard({ match, type = "fixture" }) {
 
           <div className="match-card__details">
             <p className="match-card__info">
-              <strong>Stage:</strong> {match.stage}
+              <strong>Competition:</strong> {match.competitionName || "N/A"}
+            </p>
+
+            <p className="match-card__info">
+              <strong>Stage:</strong> {match.stage || "N/A"}
             </p>
 
             {match.competitionGroup && (
@@ -81,11 +88,22 @@ function MatchCard({ match, type = "fixture" }) {
 
           <div className="match-card__details">
             <p className="match-card__info">
+              <strong>Competition:</strong> {match.competitionName || "N/A"}
+            </p>
+            <p className="match-card__info">
+              <strong>Stage:</strong> {match.stage || "N/A"}
+            </p>
+            <p className="match-card__info">
               <strong>Date:</strong> {match.date}
             </p>
             <p className="match-card__info">
               <strong>Venue:</strong> {match.venue}
             </p>
+            {match.summary && (
+              <p className="match-card__info">
+                <strong>Summary:</strong> {match.summary}
+              </p>
+            )}
           </div>
 
           <div className="match-card__actions">

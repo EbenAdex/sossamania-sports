@@ -1,16 +1,25 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useAppData } from "../../context/AppDataContext";
 
 function AdminResultForm({ onAddResult }) {
+  const { fixtures } = useAppData();
+
   const [formData, setFormData] = useState({
-    sport: "Football",
-    gender: "Male",
-    homeTeam: "",
-    awayTeam: "",
+    fixtureId: "",
     homeScore: "",
     awayScore: "",
-    date: "",
-    venue: "",
+    summary: "",
   });
+
+  const endedFixtures = useMemo(() => {
+    return fixtures.filter((fixture) => fixture.status === "Ended");
+  }, [fixtures]);
+
+  const selectedFixture = useMemo(() => {
+    return endedFixtures.find(
+      (fixture) => String(fixture.id) === String(formData.fixtureId)
+    );
+  }, [endedFixtures, formData.fixtureId]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -24,28 +33,35 @@ function AdminResultForm({ onAddResult }) {
   const handleSubmit = async (event) => {
     event.preventDefault();
 
+    if (!selectedFixture) {
+      alert("Please select an ended fixture.");
+      return;
+    }
+
     try {
       await onAddResult({
-        sport: formData.sport,
-        gender: formData.gender,
-        category: formData.gender,
-        homeTeam: formData.homeTeam,
-        awayTeam: formData.awayTeam,
+        fixtureId: selectedFixture.id,
+        competitionId: selectedFixture.competitionId || "",
+        competitionName: selectedFixture.competitionName || "",
+        competitionType: selectedFixture.competitionType || "",
+        sport: selectedFixture.sport || "",
+        gender: selectedFixture.category || selectedFixture.gender || "",
+        category: selectedFixture.category || selectedFixture.gender || "",
+        homeTeam: selectedFixture.homeTeam || "",
+        awayTeam: selectedFixture.awayTeam || "",
         homeScore: Number(formData.homeScore),
         awayScore: Number(formData.awayScore),
-        date: formData.date,
-        venue: formData.venue,
+        date: selectedFixture.date || "",
+        venue: selectedFixture.venue || "",
+        stage: selectedFixture.stage || "",
+        summary: formData.summary,
       });
 
       setFormData({
-        sport: "Football",
-        gender: "Male",
-        homeTeam: "",
-        awayTeam: "",
+        fixtureId: "",
         homeScore: "",
         awayScore: "",
-        date: "",
-        venue: "",
+        summary: "",
       });
     } catch (error) {
       console.error("Add result failed:", error);
@@ -56,36 +72,60 @@ function AdminResultForm({ onAddResult }) {
   return (
     <form className="admin-form" onSubmit={handleSubmit}>
       <div className="admin-form__grid">
-        <input
-          type="text"
-          name="sport"
-          placeholder="Sport"
-          value={formData.sport}
+        <select
+          name="fixtureId"
+          value={formData.fixtureId}
           onChange={handleChange}
           required
-        />
-
-        <select name="gender" value={formData.gender} onChange={handleChange}>
-          <option value="Male">Male</option>
-          <option value="Female">Female</option>
+        >
+          <option value="">Select Ended Fixture</option>
+          {endedFixtures.map((fixture) => (
+            <option key={fixture.id} value={fixture.id}>
+              {fixture.homeTeam} vs {fixture.awayTeam} - {fixture.sport}
+            </option>
+          ))}
         </select>
 
         <input
           type="text"
-          name="homeTeam"
-          placeholder="Home Team"
-          value={formData.homeTeam}
-          onChange={handleChange}
-          required
+          value={selectedFixture?.competitionName || ""}
+          placeholder="Competition"
+          readOnly
         />
 
         <input
           type="text"
-          name="awayTeam"
-          placeholder="Away Team"
-          value={formData.awayTeam}
-          onChange={handleChange}
-          required
+          value={selectedFixture?.sport || ""}
+          placeholder="Sport"
+          readOnly
+        />
+
+        <input
+          type="text"
+          value={selectedFixture?.category || selectedFixture?.gender || ""}
+          placeholder="Category"
+          readOnly
+        />
+
+        <input
+          type="text"
+          value={selectedFixture?.stage || ""}
+          placeholder="Stage"
+          readOnly
+        />
+
+        <input
+          type="text"
+          value={selectedFixture?.homeTeam || ""}
+          placeholder="Home Participant"
+          readOnly
+        />
+
+        <input
+          type="text"
+          value={selectedFixture?.awayTeam || ""}
+          placeholder="Away Participant"
+          readOnly
         />
 
         <input
@@ -108,19 +148,23 @@ function AdminResultForm({ onAddResult }) {
 
         <input
           type="date"
-          name="date"
-          value={formData.date}
-          onChange={handleChange}
-          required
+          value={selectedFixture?.date || ""}
+          readOnly
         />
 
         <input
           type="text"
-          name="venue"
+          value={selectedFixture?.venue || ""}
           placeholder="Venue"
-          value={formData.venue}
+          readOnly
+        />
+
+        <textarea
+          name="summary"
+          placeholder="Result summary"
+          value={formData.summary}
           onChange={handleChange}
-          required
+          rows="4"
         />
       </div>
 

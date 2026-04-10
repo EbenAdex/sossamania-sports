@@ -1,16 +1,22 @@
 import { useMemo, useState } from "react";
 import { useAppData } from "../../context/AppDataContext";
+import { getStagesForSport } from "../../utils/competitionHelpers";
+
+const availableSports = ["Football", "Basketball", "Volleyball", "Table Tennis"];
 
 function AdminFixtureForm({ onAddFixture }) {
-  const { teams, sports } = useAppData();
+  const { competitions, teams } = useAppData();
 
   const [formData, setFormData] = useState({
+    competitionId: "",
     sport: "Football",
     category: "Male",
     stage: "Group Stage",
     competitionGroup: "",
     homeTeamId: "",
     awayTeamId: "",
+    homeTeam: "",
+    awayTeam: "",
     date: "",
     kickoffTime: "",
     endTime: "",
@@ -18,89 +24,215 @@ function AdminFixtureForm({ onAddFixture }) {
     status: "Upcoming",
   });
 
+  const selectedCompetition = useMemo(() => {
+    return competitions.find(
+      (item) => String(item.id) === String(formData.competitionId)
+    );
+  }, [competitions, formData.competitionId]);
+
+  const availableStages = useMemo(() => {
+    return getStagesForSport(formData.sport);
+  }, [formData.sport]);
+
   const selectableTeams = useMemo(() => {
     return teams.filter(
       (team) =>
-        team.qualified &&
-        (team.category || "").toLowerCase() === formData.category.toLowerCase() &&
-        (team.sports || []).some(
-          (sport) => sport.toLowerCase() === formData.sport.toLowerCase()
-        )
+        String(team.sport || "").toLowerCase() === String(formData.sport || "").toLowerCase() &&
+        String(team.category || "").toLowerCase() === String(formData.category || "").toLowerCase()
     );
-  }, [teams, formData.category, formData.sport]);
+  }, [teams, formData.sport, formData.category]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-      ...(name === "sport" || name === "category"
-        ? { homeTeamId: "", awayTeamId: "" }
-        : {}),
-    }));
+    setFormData((prev) => {
+      if (name === "competitionId") {
+        return {
+          ...prev,
+          competitionId: value,
+        };
+      }
+
+      if (name === "sport") {
+        const stages = getStagesForSport(value);
+
+        return {
+          ...prev,
+          sport: value,
+          stage: stages[0] || "",
+          homeTeamId: "",
+          awayTeamId: "",
+          homeTeam: "",
+          awayTeam: "",
+        };
+      }
+
+      if (name === "category") {
+        return {
+          ...prev,
+          category: value,
+          homeTeamId: "",
+          awayTeamId: "",
+          homeTeam: "",
+          awayTeam: "",
+        };
+      }
+
+      if (name === "homeTeamId") {
+        const selectedTeam = teams.find((team) => String(team.id) === String(value));
+
+        return {
+          ...prev,
+          homeTeamId: value,
+          homeTeam: selectedTeam?.department || selectedTeam?.name || "",
+        };
+      }
+
+      if (name === "awayTeamId") {
+        const selectedTeam = teams.find((team) => String(team.id) === String(value));
+
+        return {
+          ...prev,
+          awayTeamId: value,
+          awayTeam: selectedTeam?.department || selectedTeam?.name || "",
+        };
+      }
+
+      return {
+        ...prev,
+        [name]: value,
+      };
+    });
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
 
-    if (!formData.homeTeamId || !formData.awayTeamId) return;
-    if (String(formData.homeTeamId) === String(formData.awayTeamId)) return;
+    if (!formData.competitionId) {
+      alert("Please select a competition.");
+      return;
+    }
+
+    if (!formData.homeTeamId || !formData.awayTeamId) {
+      alert("Please select both teams.");
+      return;
+    }
+
+    if (String(formData.homeTeamId) === String(formData.awayTeamId)) {
+      alert("Home and away teams cannot be the same.");
+      return;
+    }
+
+    const homeTeamRecord = teams.find(
+      (team) => String(team.id) === String(formData.homeTeamId)
+    );
+
+    const awayTeamRecord = teams.find(
+      (team) => String(team.id) === String(formData.awayTeamId)
+    );
+
+    if (!homeTeamRecord || !awayTeamRecord) {
+      alert("Please select valid home and away teams.");
+      return;
+    }
+
+    if (
+      String(homeTeamRecord.sport || "").toLowerCase() !== String(formData.sport || "").toLowerCase() ||
+      String(awayTeamRecord.sport || "").toLowerCase() !== String(formData.sport || "").toLowerCase()
+    ) {
+      alert("Selected teams do not match the chosen sport.");
+      return;
+    }
+
+    if (
+      String(homeTeamRecord.category || "").toLowerCase() !== String(formData.category || "").toLowerCase() ||
+      String(awayTeamRecord.category || "").toLowerCase() !== String(formData.category || "").toLowerCase()
+    ) {
+      alert("Selected teams do not match the chosen category.");
+      return;
+    }
+
+    if (
+      String(formData.sport).toLowerCase() === "football" &&
+      String(formData.stage).toLowerCase() === "group stage" &&
+      !String(formData.competitionGroup || "").trim()
+    ) {
+      alert("Group is required for football group-stage fixtures.");
+      return;
+    }
+
+    if (
+      String(homeTeamRecord.department || homeTeamRecord.name || "").toLowerCase() ===
+      String(awayTeamRecord.department || awayTeamRecord.name || "").toLowerCase()
+    ) {
+      alert("A department cannot play against itself.");
+      return;
+    }
 
     onAddFixture({
-  ...formData,
-  homeTeamId: formData.homeTeamId,
-  awayTeamId: formData.awayTeamId,
-  postponed: false,
-  status: "Upcoming",
-  score: { home: 0, away: 0 },
-  cards: {
-    homeYellow: 0,
-    awayYellow: 0,
-    homeRed: 0,
-    awayRed: 0,
-  },
-  substitutions: {
-    home: 0,
-    away: 0,
-  },
-  lineups: {
-    homeCoach: "",
-    awayCoach: "",
-    homePlayerIds: [],
-    awayPlayerIds: [],
-  },
-  events: [],
-  timing: {
-    mode: "clock",
-    currentPeriod: 0,
-    totalPeriods: 0,
-    periodLabel: "",
-    periodDurationMinutes: 0,
-    breakDurationMinutes: 0,
-    phase: "Pre-Match",
-    isRunning: false,
-    startedAt: null,
-    pausedAt: null,
-    currentPeriodStartedAt: null,
-    breakStartedAt: null,
-    remainingSeconds: 0,
-    homeSetsWon: 0,
-    awaySetsWon: 0,
-    sets: [],
-    currentSetNumber: 0,
-    currentSetHome: 0,
-    currentSetAway: 0,
-  },
-});
+      ...formData,
+      competitionName: selectedCompetition?.name || "",
+      competitionType: selectedCompetition?.competitionType || "",
+      participantMode: selectedCompetition?.participantMode || "",
+      ownerDepartment: selectedCompetition?.ownerDepartment || "",
+      homeTeamId: formData.homeTeamId,
+      awayTeamId: formData.awayTeamId,
+      homeTeam: homeTeamRecord?.department || homeTeamRecord?.name || "",
+      awayTeam: awayTeamRecord?.department || awayTeamRecord?.name || "",
+      gender: formData.category,
+      postponed: false,
+      status: "Upcoming",
+      score: { home: 0, away: 0 },
+      cards: {
+        homeYellow: 0,
+        awayYellow: 0,
+        homeRed: 0,
+        awayRed: 0,
+      },
+      substitutions: {
+        home: 0,
+        away: 0,
+      },
+      lineups: {
+        homeCoach: "",
+        awayCoach: "",
+        homePlayerIds: [],
+        awayPlayerIds: [],
+      },
+      events: [],
+      timing: {
+        mode: "clock",
+        currentPeriod: 0,
+        totalPeriods: 0,
+        periodLabel: "",
+        periodDurationMinutes: 0,
+        breakDurationMinutes: 0,
+        phase: "Pre-Match",
+        isRunning: false,
+        startedAt: null,
+        pausedAt: null,
+        currentPeriodStartedAt: null,
+        breakStartedAt: null,
+        elapsedSeconds: 0,
+        homeSetsWon: 0,
+        awaySetsWon: 0,
+        sets: [],
+        currentSetNumber: 0,
+        currentSetHome: 0,
+        currentSetAway: 0,
+      },
+    });
 
     setFormData({
+      competitionId: "",
       sport: "Football",
       category: "Male",
       stage: "Group Stage",
       competitionGroup: "",
       homeTeamId: "",
       awayTeamId: "",
+      homeTeam: "",
+      awayTeam: "",
       date: "",
       kickoffTime: "",
       endTime: "",
@@ -112,10 +244,24 @@ function AdminFixtureForm({ onAddFixture }) {
   return (
     <form className="admin-form" onSubmit={handleSubmit}>
       <div className="admin-form__grid">
+        <select
+          name="competitionId"
+          value={formData.competitionId}
+          onChange={handleChange}
+          required
+        >
+          <option value="">Select Competition</option>
+          {competitions.map((competition) => (
+            <option key={competition.id} value={competition.id}>
+              {competition.name}
+            </option>
+          ))}
+        </select>
+
         <select name="sport" value={formData.sport} onChange={handleChange}>
-          {sports.map((sport) => (
-            <option key={sport.id} value={sport.name}>
-              {sport.name}
+          {availableSports.map((sport) => (
+            <option key={sport} value={sport}>
+              {sport}
             </option>
           ))}
         </select>
@@ -126,9 +272,11 @@ function AdminFixtureForm({ onAddFixture }) {
         </select>
 
         <select name="stage" value={formData.stage} onChange={handleChange}>
-          <option value="Group Stage">Group Stage</option>
-          <option value="Final">Final</option>
-          <option value="Third Place">Third Place</option>
+          {availableStages.map((stage) => (
+            <option key={stage} value={stage}>
+              {stage}
+            </option>
+          ))}
         </select>
 
         <input
@@ -148,7 +296,7 @@ function AdminFixtureForm({ onAddFixture }) {
           <option value="">Select Home Team</option>
           {selectableTeams.map((team) => (
             <option key={team.id} value={team.id}>
-              {team.name}
+              {team.displayName || `${team.department || team.name} ${team.sport} ${team.category}`}
             </option>
           ))}
         </select>
@@ -162,7 +310,7 @@ function AdminFixtureForm({ onAddFixture }) {
           <option value="">Select Away Team</option>
           {selectableTeams.map((team) => (
             <option key={team.id} value={team.id}>
-              {team.name}
+              {team.displayName || `${team.department || team.name} ${team.sport} ${team.category}`}
             </option>
           ))}
         </select>

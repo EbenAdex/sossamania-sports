@@ -24,7 +24,7 @@ function Leaderboards() {
       const sportMatch =
         selectedSport === "all" ||
         (team.sports || []).some(
-          (sport) => sport.toLowerCase() === selectedSport.toLowerCase()
+          (sport) => String(sport).toLowerCase() === selectedSport.toLowerCase()
         );
 
       return categoryMatch && sportMatch;

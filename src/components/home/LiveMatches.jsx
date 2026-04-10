@@ -4,8 +4,9 @@ import { useAppData } from "../../context/AppDataContext";
 function LiveMatches() {
   const { fixtures } = useAppData();
 
-  const liveMatches = fixtures.filter((fixture) => fixture.status === "Live");
-
+  const liveMatches = fixtures
+  .filter((fixture) => ["Live", "Halftime", "Break"].includes(fixture?.status))
+  .slice(0, 2);
   if (!liveMatches.length) return null;
 
   return (

@@ -30,7 +30,13 @@ function TeamDetails() {
   const upcoming = fixtures.filter(
     (fixture) => fixture.status === "Upcoming" && !fixture.postponed
   );
-  const live = fixtures.filter((fixture) => fixture.status === "Live");
+  const liveMatches = fixtures
+    .filter((fixture) => ["Live", "Halftime", "Break"].includes(fixture?.status))
+    .slice(0, 2);
+
+  const displayName =
+    team.displayName ||
+    `${team.department || team.name} ${team.sport || ""} ${team.category || ""}`.trim();
 
   return (
     <>
@@ -38,31 +44,34 @@ function TeamDetails() {
       <main className="page-shell">
         <div className="container">
           <div className="page-header-block">
-            <h1>{team.name}</h1>
+            <h1>{displayName}</h1>
             <p className="page-intro">
               Team profile, squad details, and match history.
             </p>
           </div>
 
-          <div className="page-card ">
-            <div className="team-details ">
+          <div className="page-card">
+            <div className="team-details">
               <div className="team-details__hero">
-                <img src={team.logo} alt={team.name} className="team-details__logo" />
-                <div>
-                  <h2 style={{ color: "#fff", marginTop: 0 }}>{team.name}</h2>
+                <img src={team.logo} alt={displayName} className="team-details__logo" />
+                <div className="hermes-card">
+                  <h2 style={{ color: "#fff", marginTop: 0 }}>{displayName}</h2>
                   <p>{team.about}</p>
                   <p>
-                    <strong>Category:</strong> {team.category}
+                    <strong>Department:</strong> {team.department || team.name}
                   </p>
                   <p>
-                    <strong>Sports:</strong>{" "}
-                    {team.sports?.length ? team.sports.join(", ") : "None"}
+                    <strong>Sport:</strong> {team.sport || "Not assigned"}
+                  </p>
+                  <p>
+                    <strong>Category:</strong> {team.category}
                   </p>
                 </div>
               </div>
 
               <div className="team-details__grid">
                 <div className="team-panel">
+                  <div className="hermes-card">
                   <h2>Coach Details</h2>
                   <p>
                     <strong>Name:</strong> {team.coach?.name || "Not updated"}
@@ -77,8 +86,9 @@ function TeamDetails() {
                     <strong>Upcoming:</strong> {upcoming.length}
                   </p>
                   <p>
-                    <strong>Live:</strong> {live.length}
+                    <strong>Live:</strong> {liveMatches.length}
                   </p>
+                  </div>
                 </div>
 
                 <div className="team-panel">
@@ -87,12 +97,13 @@ function TeamDetails() {
                     <div className="search-list">
                       {fixtures.map((fixture) => (
                         <div className="search-list__item" key={fixture.id}>
-                          <strong>
-                            {fixture.homeTeam} {fixture.score?.home ?? 0} -{" "}
-                            {fixture.score?.away ?? 0} {fixture.awayTeam}
-                          </strong>
+                          <div className="team-match-history__title">
+                            {fixture.homeTeam || "Home"} {fixture.score?.home ?? 0} -{" "}
+                            {fixture.score?.away ?? 0} {fixture.awayTeam || "Away"}
+                          </div>
                           <p>
-                            {fixture.date} • {fixture.sport} • {fixture.status}
+                            {fixture.date || "No date"} • {fixture.sport || "Sport"} •{" "}
+                            {fixture.status || "Unknown"}
                           </p>
                         </div>
                       ))}

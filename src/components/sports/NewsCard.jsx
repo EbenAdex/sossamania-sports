@@ -1,14 +1,25 @@
-function NewsCard({ item }) {
-  return (
-    <article className="news-card">
-      <img src={item.image} alt={item.title} className="news-card__img" />
+import { Link } from "react-router-dom";
 
-      <div className="news-card__body">
-        <p className="news-card__meta">{item.category}</p>
-        <h3>{item.title}</h3>
-        <p>{item.excerpt}</p>
+function NewsCard({ item }) {
+  const previewText =
+    item.summary || item.content || item.excerpt || "No summary available.";
+
+  return (
+    <Link to={`/news/${item.id}`} className="news-card">
+      {item.image && (
+        <img
+          src={item.image}
+          alt={item.title || "News"}
+          className="news-card__image"
+        />
+      )}
+
+      <div className="news-card__content">
+        <p className="news-card__category">{item.category || "General"}</p>
+        <h3>{item.title || "Untitled News"}</h3>
+        <p>{previewText}</p>
       </div>
-    </article>
+    </Link>
   );
 }
 

@@ -9,12 +9,15 @@ function Tennis() {
       <main className="page-shell">
         <div className="container">
           <div className="page-header-block">
-            <h1>Tennis</h1>
-            <p className="page-intro">View tennis match information, fixtures, and competition progress for the current sports festival.</p>
+            <h1>Table Tennis</h1>
+            <p className="page-intro">
+              View table tennis fixtures, competition progress, live scoring, and
+              completed match details.
+            </p>
           </div>
 
           <div className="page-card">
-            <SportPageContent sportName="Tennis" />
+            <SportPageContent sportName="Table Tennis" />
           </div>
         </div>
       </main>

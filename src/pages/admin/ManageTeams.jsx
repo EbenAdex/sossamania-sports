@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import AdminLayout from "../../components/admin/AdminLayout";
+import ConfirmModal from "../../components/common/ConfirmModal";
 import { useAppData } from "../../context/AppDataContext";
 import facultyDepartments from "../../data/facultyDepartments";
 
@@ -17,14 +18,14 @@ function ManageTeams() {
   } = useAppData();
 
   const [teamForm, setTeamForm] = useState({
-    name: "",
+    department: "",
+    sport: "",
     logo: "",
     about: "",
     coachName: "",
     coachAbout: "",
     qualified: true,
     category: "Male",
-    sports: [],
   });
 
   const [selectedTeamId, setSelectedTeamId] = useState("");
@@ -32,14 +33,14 @@ function ManageTeams() {
   const [editingTeamId, setEditingTeamId] = useState(null);
 
   const [teamEditForm, setTeamEditForm] = useState({
-    name: "",
+    department: "",
+    sport: "",
     logo: "",
     about: "",
     coachName: "",
     coachAbout: "",
     qualified: true,
     category: "Male",
-    sports: [],
   });
 
   const [playerForm, setPlayerForm] = useState({
@@ -55,45 +56,75 @@ function ManageTeams() {
   const [teamCategoryFilter, setTeamCategoryFilter] = useState("all");
   const [teamSportFilter, setTeamSportFilter] = useState("all");
 
+
+  const [confirmState, setConfirmState] = useState({
+  isOpen: false,
+  title: "",
+  message: "",
+  onConfirm: null,
+  danger: true,
+});
+
+const openConfirm = ({ title, message, onConfirm, danger = true }) => {
+  setConfirmState({
+    isOpen: true,
+    title,
+    message,
+    onConfirm,
+    danger,
+  });
+};
+
+const closeConfirm = () => {
+  setConfirmState({
+    isOpen: false,
+    title: "",
+    message: "",
+    onConfirm: null,
+    danger: true,
+  });
+};
+
+  const sportNames = useMemo(() => sports.map((sport) => sport.name), [sports]);
+
   const selectedTeam = useMemo(
     () => teams.find((team) => String(team.id) === String(selectedTeamId)),
     [teams, selectedTeamId]
   );
 
+  const filteredTeams = useMemo(() => {
+    return teams.filter((team) => {
+      const categoryMatch =
+        teamCategoryFilter === "all" ||
+        String(team.category || "").toLowerCase() === teamCategoryFilter.toLowerCase();
+
+      const sportMatch =
+        teamSportFilter === "all" ||
+        String(team.sport || "").toLowerCase() === teamSportFilter.toLowerCase();
+
+      return categoryMatch && sportMatch;
+    });
+  }, [teams, teamCategoryFilter, teamSportFilter]);
+
   const maleTeams = useMemo(
-    () => teams.filter((team) => (team.category || "").toLowerCase() === "male"),
-    [teams]
+    () => filteredTeams.filter((team) => String(team.category || "").toLowerCase() === "male"),
+    [filteredTeams]
   );
 
   const femaleTeams = useMemo(
-    () => teams.filter((team) => (team.category || "").toLowerCase() === "female"),
-    [teams]
+    () => filteredTeams.filter((team) => String(team.category || "").toLowerCase() === "female"),
+    [filteredTeams]
   );
 
   const unidentifiedTeams = useMemo(
     () =>
       teams.filter(
-        (team) =>
-          !["male", "female"].includes((team.category || "").toLowerCase())
+        (team) => !["male", "female"].includes(String(team.category || "").toLowerCase())
       ),
     [teams]
   );
 
-  const selectableTeams = useMemo(() => {
-    return teams.filter((team) => {
-      const categoryMatch =
-        teamCategoryFilter === "all" ||
-        (team.category || "").toLowerCase() === teamCategoryFilter.toLowerCase();
-
-      const sportMatch =
-        teamSportFilter === "all" ||
-        (team.sports || []).some(
-          (sport) => sport.toLowerCase() === teamSportFilter.toLowerCase()
-        );
-
-      return categoryMatch && sportMatch;
-    });
-  }, [teams, teamCategoryFilter, teamSportFilter]);
+  const selectableTeams = useMemo(() => filteredTeams, [filteredTeams]);
 
   const handleTeamChange = (event) => {
     const { name, value, type, checked } = event.target;
@@ -104,29 +135,47 @@ function ManageTeams() {
     }));
   };
 
-  const handleTeamSportToggle = (sportName) => {
-    setTeamForm((prev) => {
-      const alreadySelected = prev.sports.includes(sportName);
-
-      return {
-        ...prev,
-        sports: alreadySelected
-          ? prev.sports.filter((item) => item !== sportName)
-          : [...prev.sports, sportName],
-      };
-    });
-  };
-
-  const handleCreateTeam =  async (event) => {
+  const handleCreateTeam = async (event) => {
     event.preventDefault();
 
-    if (!teamForm.name.trim()) return;
+    if (!teamForm.department.trim() || !teamForm.sport.trim()) return;
+
+    if (!teamForm.coachName.trim()) {
+  alert("Please enter a coach name.");
+  return;
+}
+
+if (!teamForm.about.trim()) {
+  alert("Please enter a team write-up.");
+  return;
+}
+
+if (!teamForm.coachAbout.trim()) {
+  alert("Please enter coach details.");
+  return;
+}
+
+    const duplicateTeam = teams.find(
+      (team) =>
+        String(team.department || team.name || "").toLowerCase() ===
+          teamForm.department.trim().toLowerCase() &&
+        String(team.sport || "").toLowerCase() === teamForm.sport.trim().toLowerCase() &&
+        String(team.category || "").toLowerCase() === teamForm.category.toLowerCase()
+    );
+
+    if (duplicateTeam) {
+      alert("This department already has a team for that sport and category.");
+      return;
+    }
 
     await addTeam({
-      name: teamForm.name.trim(),
+      department: teamForm.department.trim(),
+      name: teamForm.department.trim(),
+      sport: teamForm.sport.trim(),
+      displayName: `${teamForm.department.trim()} ${teamForm.sport.trim()} ${teamForm.category} Team`,
       logo:
         teamForm.logo ||
-        "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=300&q=80",
+        "https://images.unsplash.com/photo-1547347298-4074fc3086f0?auto=format&fit=crop&w=800&q=80",
       qualified: teamForm.qualified,
       category: teamForm.category,
       about: teamForm.about,
@@ -134,19 +183,18 @@ function ManageTeams() {
         name: teamForm.coachName,
         about: teamForm.coachAbout,
       },
-      sports: teamForm.sports,
       players: [],
     });
 
     setTeamForm({
-      name: "",
+      department: "",
+      sport: "",
       logo: "",
       about: "",
       coachName: "",
       coachAbout: "",
       qualified: true,
       category: "Male",
-      sports: [],
     });
   };
 
@@ -172,12 +220,13 @@ function ManageTeams() {
     setEditingPlayerId(null);
   };
 
-  const handleAddOrUpdatePlayer =  async (event) => {
+  const handleAddOrUpdatePlayer = async (event) => {
     event.preventDefault();
 
     if (!selectedTeam || !playerForm.name.trim()) return;
 
     if (!editingPlayerId && (selectedTeam.players?.length || 0) >= 30) {
+      alert("A team cannot have more than 30 players.");
       return;
     }
 
@@ -219,14 +268,14 @@ function ManageTeams() {
   const handleStartEditTeam = (team) => {
     setEditingTeamId(team.id);
     setTeamEditForm({
-      name: team.name || "",
+      department: team.department || team.name || "",
+      sport: team.sport || "",
       logo: team.logo || "",
       about: team.about || "",
       coachName: team.coach?.name || "",
       coachAbout: team.coach?.about || "",
       qualified: !!team.qualified,
       category: team.category || "Male",
-      sports: team.sports || [],
     });
   };
 
@@ -239,29 +288,38 @@ function ManageTeams() {
     }));
   };
 
-  const handleEditSportToggle = (sportName) => {
-    setTeamEditForm((prev) => {
-      const alreadySelected = prev.sports.includes(sportName);
-
-      return {
-        ...prev,
-        sports: alreadySelected
-          ? prev.sports.filter((item) => item !== sportName)
-          : [...prev.sports, sportName],
-      };
-    });
-  };
-
   const handleSaveTeamEdit = async (event) => {
     event.preventDefault();
 
+    if (!teamEditForm.department.trim() || !teamEditForm.sport.trim()) {
+  alert("Department and sport are required.");
+  return;
+}
+
+if (!teamEditForm.coachName.trim()) {
+  alert("Please enter a coach name.");
+  return;
+}
+
+if (!teamEditForm.about.trim()) {
+  alert("Please enter a team write-up.");
+  return;
+}
+
+if (!teamEditForm.coachAbout.trim()) {
+  alert("Please enter coach details.");
+  return;
+}
+
     await updateTeam(editingTeamId, {
-      name: teamEditForm.name.trim(),
+      department: teamEditForm.department.trim(),
+      name: teamEditForm.department.trim(),
+      sport: teamEditForm.sport.trim(),
+      displayName: `${teamEditForm.department.trim()} ${teamEditForm.sport.trim()} ${teamEditForm.category} Team`,
       logo: teamEditForm.logo,
       about: teamEditForm.about,
       qualified: teamEditForm.qualified,
       category: teamEditForm.category,
-      sports: teamEditForm.sports,
       coach: {
         name: teamEditForm.coachName,
         about: teamEditForm.coachAbout,
@@ -289,20 +347,21 @@ function ManageTeams() {
         {list.length ? (
           list.map((team) => (
             <div className="admin-list-card" key={team.id}>
-              <h3>{team.name}</h3>
+              <h3>{team.displayName || `${team.department || team.name} ${team.sport} ${team.category}`}</h3>
+              <p>
+                <strong>Department:</strong> {team.department || team.name}
+              </p>
+              <p>
+                <strong>Sport:</strong> {team.sport || "Not assigned"}
+              </p>
               <p>
                 <strong>Category:</strong> {team.category}
               </p>
               <p>
-                <strong>Status:</strong>{" "}
-                {team.qualified ? "Qualified" : "Not Qualified"}
+                <strong>Status:</strong> {team.qualified ? "Qualified" : "Not Qualified"}
               </p>
               <p>
                 <strong>Coach:</strong> {team.coach?.name || "Not updated"}
-              </p>
-              <p>
-                <strong>Sports:</strong>{" "}
-                {team.sports?.length ? team.sports.join(", ") : "None assigned"}
               </p>
               <p>
                 <strong>Players:</strong> {team.players?.length || 0}
@@ -319,9 +378,21 @@ function ManageTeams() {
                 <button type="button" onClick={() => handleToggleQualified(team)}>
                   {team.qualified ? "Mark Not Qualified" : "Mark Qualified"}
                 </button>
-                <button type="button" onClick={() => deleteTeam(team.id)}>
-                  Delete Team
-                </button>
+                <button
+  type="button"
+  onClick={() =>
+    openConfirm({
+      title: "Delete Team",
+      message: `Delete ${team.displayName || team.name}? This will remove the squad and all players inside it.`,
+      onConfirm: async () => {
+        await deleteTeam(team.id);
+      },
+      danger: true,
+    })
+  }
+>
+  Delete Team
+</button>
               </div>
             </div>
           ))
@@ -340,8 +411,8 @@ function ManageTeams() {
         <form className="admin-form" onSubmit={handleCreateTeam}>
           <div className="admin-form__grid">
             <select
-              name="name"
-              value={teamForm.name}
+              name="department"
+              value={teamForm.department}
               onChange={handleTeamChange}
               required
             >
@@ -349,6 +420,20 @@ function ManageTeams() {
               {facultyDepartments.map((department) => (
                 <option key={department} value={department}>
                   {department}
+                </option>
+              ))}
+            </select>
+
+            <select
+              name="sport"
+              value={teamForm.sport}
+              onChange={handleTeamChange}
+              required
+            >
+              <option value="">Select Sport</option>
+              {sportNames.map((sportName) => (
+                <option key={sportName} value={sportName}>
+                  {sportName}
                 </option>
               ))}
             </select>
@@ -395,26 +480,6 @@ function ManageTeams() {
             />
           </div>
 
-          <div className="admin-section-card">
-            <h3>Assign Sports to Team</h3>
-            <div className="admin-checkbox-grid">
-              {sports.length ? (
-                sports.map((sport) => (
-                  <label className="remember-me" key={sport.id}>
-                    <input
-                      type="checkbox"
-                      checked={teamForm.sports.includes(sport.name)}
-                      onChange={() => handleTeamSportToggle(sport.name)}
-                    />
-                    <span>{sport.name}</span>
-                  </label>
-                ))
-              ) : (
-                <p>No sports available yet.</p>
-              )}
-            </div>
-          </div>
-
           <label className="remember-me">
             <input
               type="checkbox"
@@ -437,14 +502,33 @@ function ManageTeams() {
 
           <form className="admin-form" onSubmit={handleSaveTeamEdit}>
             <div className="admin-form__grid">
-              <input
-                type="text"
-                name="name"
-                placeholder="Team name"
-                value={teamEditForm.name}
+              <select
+                name="department"
+                value={teamEditForm.department}
                 onChange={handleTeamEditChange}
                 required
-              />
+              >
+                <option value="">Select Department</option>
+                {facultyDepartments.map((department) => (
+                  <option key={department} value={department}>
+                    {department}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                name="sport"
+                value={teamEditForm.sport}
+                onChange={handleTeamEditChange}
+                required
+              >
+                <option value="">Select Sport</option>
+                {sportNames.map((sportName) => (
+                  <option key={sportName} value={sportName}>
+                    {sportName}
+                  </option>
+                ))}
+              </select>
 
               <input
                 type="text"
@@ -488,26 +572,6 @@ function ManageTeams() {
               />
             </div>
 
-            <div className="admin-section-card">
-              <h3>Edit Assigned Sports</h3>
-              <div className="admin-checkbox-grid">
-                {sports.length ? (
-                  sports.map((sport) => (
-                    <label className="remember-me" key={sport.id}>
-                      <input
-                        type="checkbox"
-                        checked={teamEditForm.sports.includes(sport.name)}
-                        onChange={() => handleEditSportToggle(sport.name)}
-                      />
-                      <span>{sport.name}</span>
-                    </label>
-                  ))
-                ) : (
-                  <p>No sports available yet.</p>
-                )}
-              </div>
-            </div>
-
             <label className="remember-me">
               <input
                 type="checkbox"
@@ -546,9 +610,9 @@ function ManageTeams() {
             onChange={(e) => setTeamSportFilter(e.target.value)}
           >
             <option value="all">All Sports</option>
-            {sports.map((sport) => (
-              <option key={sport.id} value={sport.name}>
-                {sport.name}
+            {sportNames.map((sportName) => (
+              <option key={sportName} value={sportName}>
+                {sportName}
               </option>
             ))}
           </select>
@@ -565,8 +629,7 @@ function ManageTeams() {
           <option value="">Select team</option>
           {selectableTeams.map((team) => (
             <option key={team.id} value={team.id}>
-              {team.name} ({team.category}) —{" "}
-              {team.sports?.length ? team.sports.join(", ") : "No sport assigned"}
+              {team.displayName || `${team.department || team.name} (${team.category}) — ${team.sport}`}
             </option>
           ))}
         </select>
@@ -575,9 +638,7 @@ function ManageTeams() {
           <>
             <p
               className={`page-intro ${
-                (selectedTeam.players?.length || 0) < 25
-                  ? "squad-warning"
-                  : "squad-valid"
+                (selectedTeam.players?.length || 0) < 25 ? "squad-warning" : "squad-valid"
               }`}
             >
               Squad count: {selectedTeam.players?.length || 0}/30
@@ -680,11 +741,20 @@ function ManageTeams() {
                       Edit
                     </button>
                     <button
-                      type="button"
-                      onClick={() => deletePlayerFromTeam(selectedTeam.id, player.id)}
-                    >
-                      Delete
-                    </button>
+  type="button"
+  onClick={() =>
+    openConfirm({
+      title: "Delete Player",
+      message: `Delete player ${player.name}?`,
+      onConfirm: async () => {
+        await deletePlayerFromTeam(selectedTeam.id, player.id);
+      },
+      danger: true,
+    })
+  }
+>
+  Delete
+</button>
                   </div>
                 </div>
               ))}
@@ -696,17 +766,17 @@ function ManageTeams() {
       {unidentifiedTeams.length > 0 && (
         <div className="admin-section-card">
           <h2>Unidentified Teams</h2>
-          <p>
-            These teams do not have a valid category. Delete or edit them
-            immediately.
-          </p>
+          <p>These teams do not have a valid category. Delete or edit them immediately.</p>
 
           <div className="admin-list">
             {unidentifiedTeams.map((team) => (
               <div className="admin-list-card" key={team.id}>
-                <h3>{team.name || "Unnamed Team"}</h3>
+                <h3>{team.displayName || team.name || "Unnamed Team"}</h3>
                 <p>
                   <strong>Category:</strong> {team.category || "Not assigned"}
+                </p>
+                <p>
+                  <strong>Sport:</strong> {team.sport || "Not assigned"}
                 </p>
                 <p>
                   <strong>Players:</strong> {team.players?.length || 0}
@@ -716,9 +786,21 @@ function ManageTeams() {
                   <button type="button" onClick={() => handleStartEditTeam(team)}>
                     Edit Team
                   </button>
-                  <button type="button" onClick={() => deleteTeam(team.id)}>
-                    Delete Team
-                  </button>
+                 <button
+  type="button"
+  onClick={() =>
+    openConfirm({
+      title: "Delete Team",
+      message: `Delete ${team.displayName || team.name}? This will remove the squad and all players inside it.`,
+      onConfirm: async () => {
+        await deleteTeam(team.id);
+      },
+      danger: true,
+    })
+  }
+>
+  Delete Team
+</button>
                 </div>
               </div>
             ))}

@@ -1,11 +1,12 @@
 const facultyDepartments = [
-    "Philosophy",
-    "English",
-    "History",
-    "Linguistics and Asian Studies",
-    "European Languages",
-    "Creative Arts",
-    "Religious Studies",
+    "Economics",
+    "Political Science",
+    "Library and Information Science",
+    "Sociology",
+    "Psychology",
+    "Geography",
+    "Social Work",
+    "SDA",
 ];
 
 

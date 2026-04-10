@@ -31,7 +31,7 @@ export function subscribeToContactMessages(callback) {
 }
 
 export async function addContactMessageToFirestore(messageData) {
-  const { id, ...cleanMessageData } = messageData;
+  const { id, ...cleanMessageData } = messageData || {};
 
   const docRef = await addDoc(contactCollection, {
     ...cleanMessageData,

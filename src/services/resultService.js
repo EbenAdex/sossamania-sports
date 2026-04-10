@@ -32,7 +32,7 @@ export function subscribeToResults(callback) {
 }
 
 export async function addResultToFirestore(resultData) {
-  const { id, ...cleanResultData } = resultData;
+  const { id, ...cleanResultData } = resultData || {};
 
   const docRef = await addDoc(resultsCollection, {
     ...cleanResultData,

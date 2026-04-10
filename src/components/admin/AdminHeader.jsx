@@ -6,9 +6,9 @@ function AdminHeader() {
   return (
     <div className="admin-header">
       <div>
-        <h1 className="admin-header__title">Formidable Sports Admin</h1>
+        <h1 className="admin-header__title">SossaMania Sports Admin</h1>
         <p className="admin-header__text">
-          Manage fixtures, results, sports updates, and users.
+          Manage competitions, fixtures, results, teams, rankings, and sports updates.
         </p>
       </div>
 

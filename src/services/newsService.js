@@ -32,7 +32,7 @@ export function subscribeToNews(callback) {
 }
 
 export async function addNewsToFirestore(newsData) {
-  const { id, ...cleanNewsData } = newsData;
+  const { id, ...cleanNewsData } = newsData || {};
 
   const docRef = await addDoc(newsCollection, {
     ...cleanNewsData,

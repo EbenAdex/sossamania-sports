@@ -1,5 +1,6 @@
 import {
   collection,
+  getDocs,
   onSnapshot,
   addDoc,
   doc,
@@ -9,6 +10,15 @@ import {
 import { db } from "../firebase";
 
 const rankingsCollection = collection(db, "rankings");
+
+export async function fetchRankingsOnce() {
+  const snapshot = await getDocs(rankingsCollection);
+
+  return snapshot.docs.map((docItem) => ({
+    ...docItem.data(),
+    id: docItem.id,
+  }));
+}
 
 export function subscribeToRankings(callback) {
   return onSnapshot(rankingsCollection, (snapshot) => {
@@ -22,7 +32,7 @@ export function subscribeToRankings(callback) {
 }
 
 export async function addRankingToFirestore(rankingData) {
-  const { id, ...cleanRankingData } = rankingData;
+  const { id, ...cleanRankingData } = rankingData || {};
 
   const docRef = await addDoc(rankingsCollection, {
     ...cleanRankingData,

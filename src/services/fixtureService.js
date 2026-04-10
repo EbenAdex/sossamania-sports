@@ -32,7 +32,7 @@ export function subscribeToFixtures(callback) {
 }
 
 export async function addFixtureToFirestore(fixtureData) {
-  const { id, ...cleanFixtureData } = fixtureData;
+  const { id, ...cleanFixtureData } = fixtureData || {};
 
   const docRef = await addDoc(fixturesCollection, {
     ...cleanFixtureData,

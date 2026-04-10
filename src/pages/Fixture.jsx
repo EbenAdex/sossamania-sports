@@ -16,6 +16,8 @@ function Fixtures() {
         fixture.sport,
         fixture.stage,
         fixture.venue,
+        fixture.competitionName,
+        fixture.category,
       ]
         .join(" ")
         .toLowerCase();
@@ -50,7 +52,7 @@ function Fixtures() {
             <div className="team-search-bar">
               <input
                 type="text"
-                placeholder="Search fixtures by team, sport, stage, or venue"
+                placeholder="Search fixtures by team, sport, competition, stage, or venue"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />

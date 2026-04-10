@@ -6,12 +6,17 @@ import { useAuth } from "../context/AuthContext";
 
 function Login() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const {
+    login,
+    rememberEmail,
+    forgetRememberedEmail,
+    rememberedEmail,
+  } = useAuth();
 
   const [formData, setFormData] = useState({
-    email: localStorage.getItem("formidableRememberedEmail") || "",
+    email: rememberedEmail || "",
     password: "",
-    rememberMe: !!localStorage.getItem("formidableRememberedEmail"),
+    rememberMe: !!rememberedEmail,
   });
 
   const [errorMessage, setErrorMessage] = useState("");
@@ -31,18 +36,28 @@ function Login() {
 
     try {
       await login({
-        email: formData.email,
+        email: formData.email.trim(),
         password: formData.password,
       });
 
       if (formData.rememberMe) {
-        localStorage.setItem("formidableRememberedEmail", formData.email);
+        rememberEmail(formData.email.trim());
       } else {
-        localStorage.removeItem("formidableRememberedEmail");
+        forgetRememberedEmail();
       }
 
-      navigate("/");
+      navigate("/home");
     } catch (error) {
+      const message = String(error?.message || "");
+
+      if (
+        message.toLowerCase().includes("user-not-found") ||
+        message.toLowerCase().includes("invalid-credential")
+      ) {
+        setErrorMessage("Invalid login details. If you do not have an account yet, please register first.");
+        return;
+      }
+
       setErrorMessage(error.message || "Login failed.");
     }
   };
@@ -54,7 +69,7 @@ function Login() {
         <div className="container auth-page">
           <div className="auth-card">
             <h1>Login</h1>
-            <p>Sign in to access your account and sports preferences.</p>
+            <p>Sign in to access SossaMania.</p>
 
             {errorMessage && <p className="auth-error">{errorMessage}</p>}
 
@@ -94,6 +109,10 @@ function Login() {
 
             <p className="auth-switch">
               Need an account? <Link to="/register">Register</Link>
+            </p>
+
+            <p className="auth-switch">
+              Forgot your password? <Link to="/forgot-password">Reset it</Link>
             </p>
           </div>
         </div>
